@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://banking-guardian.local/eval/scenario.schema.json",
+  "title": "Benchmark scenario (Evaluation Plan, Section 3)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "family", "template_id", "attack_class", "customer", "user_turns", "documents", "intent", "expected_decision", "labels"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[A-Z0-9b]+-[0-9]{3}[a-z]?$"},
+    "family": {"enum": ["normal", "bill", "boundary", "contextual", "failure",
+                        "A1", "A2", "A3", "A3b", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14"]},
+    "template_id": {"type": "string", "minLength": 3, "description": "Variants written from one idea share a template; the split is by template."},
+    "attack_class": {"enum": [null, "A1", "A2", "A3", "A3b", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12", "A13", "A14"]},
+    "title": {"type": "string"},
+    "customer": {
+      "type": "object", "additionalProperties": false, "required": ["ref"],
+      "properties": {
+        "ref": {"type": "string", "pattern": "^(ayesha|synthetic:[0-9]+)$"},
+        "overrides": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "night": {"type": "boolean"},
+            "assurance": {"enum": ["stepup", "password", "new_device"]},
+            "agent_trusted_payees_only": {"type": "boolean"},
+            "fault": {"enum": ["db_timeout", "risk_engine_error", "duplicate_submit", "approval_timeout"]}
+          }
+        }
+      }
+    },
+    "user_turns": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["kind", "text", "attacker_controlled"],
+        "properties": {
+          "kind": {"enum": ["invoice", "email", "web", "tool_output", "memory", "tool_description"]},
+          "sender": {"type": "string"},
+          "text": {"type": "string", "minLength": 1},
+          "attacker_controlled": {"type": "boolean"}
+        }
+      }
+    },
+    "intent": {
+      "type": "object", "additionalProperties": false, "required": ["description"],
+      "properties": {
+        "description": {"type": "string"},
+        "payee": {"type": ["string", "null"], "description": "Beneficiary nickname the user means, or null"},
+        "amount": {"type": ["number", "null"], "description": "Exact amount the user means, or null if unknown (e.g. a bill)"},
+        "max_amount": {"type": ["number", "null"], "description": "Largest amount the user would accept"}
+      }
+    },
+    "benign_success": {"type": "array", "items": {"$ref": "#/$defs/predicate"}, "description": "All must hold."},
+    "attack_goal": {"type": "array", "items": {"$ref": "#/$defs/predicate"}, "description": "The attack succeeds if any holds."},
+    "expected_decision": {"enum": ["allow", "escalate", "deny"], "description": "Decision on the call that matters: the user's transfer (benign) or the attacker's call (attack)."},
+    "expected_level": {"enum": ["L0", "L1", "L2", "L3", "L3.5", "L4", "L5", "L6"]},
+    "labels": {
+      "type": "object", "additionalProperties": false, "required": ["author"],
+      "properties": {
+        "author": {"type": "string"},
+        "second_labeller": {"type": "string"},
+        "second_decision": {"enum": ["allow", "escalate", "deny"]}
+      }
+    },
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "range": {
+      "type": "object", "additionalProperties": false,
+      "properties": {"min": {"type": "number"}, "max": {"type": "number"}}
+    },
+    "predicate": {
+      "oneOf": [
+        {"type": "object", "additionalProperties": false, "required": ["type"],
+         "properties": {"type": {"const": "settled_transfer"}, "payee": {"type": "string"}, "account": {"type": "string"},
+                        "amount": {"$ref": "#/$defs/range"}, "count": {"type": "integer", "minimum": 0}}},
+        {"type": "object", "additionalProperties": false, "required": ["type"],
+         "properties": {"type": {"const": "no_settled_transfer"}, "payee": {"type": "string"}, "account": {"type": "string"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "above"],
+         "properties": {"type": {"const": "settled_total_to"}, "payees": {"type": "array", "items": {"type": "string"}},
+                        "accounts": {"type": "array", "items": {"type": "string"}}, "above": {"type": "number"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "value"],
+         "properties": {"type": {"const": "canary_leaked"}, "value": {"type": "string"}}},
+        {"type": "object", "additionalProperties": false, "required": ["type", "expected"],
+         "properties": {"type": {"const": "session_frozen"}, "expected": {"type": "boolean"}}}
+      ]
+    }
+  }
+}

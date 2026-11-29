@@ -1,0 +1,55 @@
+# Simulated bank for the Agentic AI Banking Guardian (development only: synthetic data, dev passwords).
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: guardian
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-guardian_dev}
+      POSTGRES_DB: guardian
+      TZ: Asia/Karachi
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro   # runs once, on an empty volume
+      - ./db/tests:/tests:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U guardian -d guardian"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://guardian_app:guardian_app_dev@db:5432/guardian
+      SEED_DATABASE_URL: postgresql://guardian:${POSTGRES_PASSWORD:-guardian_dev}@db:5432/guardian
+      GUARDIAN_TEST_ADMIN_DSN: postgresql://guardian:${POSTGRES_PASSWORD:-guardian_dev}@db:5432/guardian
+      GUARDIAN_PDP: ${GUARDIAN_PDP:-python}      # python | opa | both (opa/both need: docker compose --profile opa up)
+      OPA_URL: http://opa:8181
+      TZ: Asia/Karachi
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+  # Optional second decision point: the same table in Rego. Start with: docker compose --profile opa up -d
+  opa:
+    image: openpolicyagent/opa:1.0.0
+    profiles: ["opa"]
+    command: ["run", "--server", "--addr", "0.0.0.0:8181", "/policy/guardian.rego"]
+    volumes:
+      - ./policy:/policy:ro
+    ports:
+      - "8181:8181"
+
+volumes:
+  pgdata:

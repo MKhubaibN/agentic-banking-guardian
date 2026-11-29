@@ -20,11 +20,63 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: guardian
+          POSTGRES_PASSWORD: guardian_dev
+          POSTGRES_DB: guardian
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U guardian -d guardian"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: guardian
+      PGPASSWORD: guardian_dev
+      PGDATABASE: guardian
+      SEED_DATABASE_URL: postgresql://guardian:guardian_dev@localhost:5432/guardian
+      DATABASE_URL: postgresql://guardian_app:guardian_app_dev@localhost:5432/guardian
+      # integration tests make throwaway copies of a seeded template database
+      GUARDIAN_TEST_ADMIN_DSN: postgresql://guardian:guardian_dev@localhost:5432/guardian
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest hypothesis
-      # exit code 5 = no tests collected yet; allowed until code lands
-      - run: pytest -q || [ $? -eq 5 ]
+      - run: pip install -r requirements-dev.txt
+      - name: Create schema
+        run: for f in db/init/*.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f"; done
+      - name: Seed
+        run: PYTHONPATH=src python -m guardian.seed
+      - name: Database tests
+        run: psql -v ON_ERROR_STOP=1 -f db/tests/schema_tests.sql
+      - name: Python tests (spec, core, gateway, HTTP, API, policy data)
+        run: pytest
+      - name: Demo
+        run: PYTHONPATH=src python -m guardian.demo
+
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: 1.0.0
+      - name: Rego policy against the decision vectors
+        run: opa test policy/ -v
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
