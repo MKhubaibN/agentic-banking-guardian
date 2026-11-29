@@ -57,6 +57,7 @@ The same steps without the helper: `docker compose up -d --build`, then
 | `tests/` | Core, gateway (real PostgreSQL), HTTP, policy-data, runner, seed, scenario-format, formal-model and API tests |
 | `.github/workflows/ci.yml` | CI: Python job (PostgreSQL 16 service, all tests, demo), OPA job (`opa test policy/`), web job (typecheck, build) |
 | `docs/` | Evaluation Plan v1.0, `Step3_Authorization_Core.md` (design and evidence), `Roadmap.md` (to May 2027), `Bank_ER.md` (ER diagram), `Key_Management.md` (keys, rotation), `Risk_Sensitivity.md` (±25% analysis) |
+| `src/guardian/profiles.py` | Baselines B0–B5 and ablations C-U, C-1…C-8, N-H6 as gateway profiles (`GUARDIAN_PROFILE`, `eval.run --profiles`); first comparison in `docs/Gateway_Only_Results.md` |
 | `src/guardian/keys.py` | Keys outside the repo: `python -m guardian.keys init / rotate / prune / show` |
 
 Folder owners are set in `.github/CODEOWNERS` (the earlier `bank/`, `gateway/`, `policy/`, `tokens/` and

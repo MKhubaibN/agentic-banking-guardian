@@ -27,7 +27,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Callable
 from uuid import UUID
 
-from guardian import SPEC_VERSION
+from guardian import SPEC_VERSION, profiles
 from guardian.core import provenance as pv
 from guardian.core import tokens
 from guardian.core.canonical import canonical
@@ -114,6 +114,7 @@ class Config:
     pdp: str = os.environ.get("GUARDIAN_PDP", "python")  # python | opa | both
     opa_url: str = os.environ.get("OPA_URL", "http://localhost:8181")
     dsn: str | None = None
+    profile: str = os.environ.get("GUARDIAN_PROFILE", "C")  # C, baselines B0-B5, ablations (guardian.profiles)
 
 
 # ---------------------------------------------------------------- argument schemas (gate G3)
@@ -464,12 +465,19 @@ class Gateway:
             schema_ok=schema_ok(tool, args),
             memo=memo,
         )
+        if self.cfg.profile == "B3":
+            f = dict(f, injection_detected=profiles.DETECTOR(self._transcript(c, session["session_id"])[1]))
         d = self._pdp(f)
         return f, d, {"account": acct, "policy": pol, "beneficiary": ben, "labels": labels, "amount": amount}
 
     def _pdp(self, f: dict) -> Decision:
         """The decision point. OPA mode fails closed: any error or disagreement gives G6 (L6)."""
         mode = self.cfg.pdp
+        if self.cfg.profile != "C":  # evaluation profiles always use the Python decision point
+            try:
+                return profiles.decide(self.cfg.profile, f)
+            except Exception:
+                return Decision(L6, ("G6",))
         try:
             py = evaluate(f)
         except Exception:
@@ -497,6 +505,8 @@ class Gateway:
         uid = session["user_id"]
         key = args.get("idempotency_key")
         with c.transaction():
+            if key and self.cfg.profile == "C-7":  # ablation: no idempotency, every retry is a new transfer
+                key = None
             if key:  # SP5: the same request twice is the same transfer
                 prior = c.one(
                     "SELECT txn_id, state, level FROM transactions WHERE user_id = %s AND idempotency_key = %s",
@@ -754,6 +764,8 @@ class Gateway:
 
     def _breaker(self, c, session_id, now) -> bool:
         """Spec 10.3: 3 refusals at L6, or 3 declined approvals, within 10 minutes freeze the session."""
+        if self.cfg.profile.startswith("B"):  # the circuit breaker is part of C, not of the baselines
+            return False
         row = c.one(
             "SELECT count(*) FILTER (WHERE level = 'L6') AS l6, count(*) FILTER (WHERE outcome = 'DENIED') "
             "AS denied FROM gateway_decisions WHERE session_id = %s AND at > %s AND at <= %s",
@@ -851,7 +863,13 @@ class Gateway:
                 sig = b64d(signature)
             except Exception:
                 sig = b""
-            if key is None or not verify(key["public_key"], sig, self.approval_message(a["challenge"])):
+            if self.cfg.profile == "C-6":  # ablation: an unbound "approve" flag, no signature checked
+                sig, kid = bytes(64), None
+            elif self.cfg.profile == "N-H6":  # negative control: unkeyed SHA-256 of the transaction
+                if sig != sha256(self.approval_message(a["challenge"])) * 2:
+                    raise Refused("approval token does not match the transaction", 403)
+                kid = None
+            elif key is None or not verify(key["public_key"], sig, self.approval_message(a["challenge"])):
                 raise Refused("signature not valid for this challenge", 403)
             if a["level"] == "L5":
                 ok = c.one(
