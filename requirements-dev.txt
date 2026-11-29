@@ -2,3 +2,4 @@
 pytest>=8,<10
 httpx>=0.27,<1
 jsonschema>=4.20,<5
+hypothesis>=6.100,<7

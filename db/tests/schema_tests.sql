@@ -134,6 +134,17 @@ BEGIN
 END $$;
 ROLLBACK;
 
+\echo 'T6b audit log: deleting the newest records is caught (the chain head is ahead of the log)'
+BEGIN;
+INSERT INTO audit_log (receipt_text) VALUES ('{"n":1}'), ('{"n":2}');
+ALTER TABLE audit_log DISABLE TRIGGER audit_log_no_update;
+DELETE FROM audit_log WHERE pos = (SELECT max(pos) FROM audit_log);
+DO $$
+BEGIN
+    ASSERT verify_audit_chain() = -1, 'truncated tail found';
+END $$;
+ROLLBACK;
+
 \echo 'T7  least privilege: the app role cannot change or delete the audit log, or delete banking rows'
 BEGIN;
 INSERT INTO audit_log (receipt_text) VALUES ('{"decision":"L0"}');

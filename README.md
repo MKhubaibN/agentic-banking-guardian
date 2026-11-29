@@ -41,16 +41,19 @@ The same steps without the helper: `docker compose up -d --build`, then
 | `db/init/003_roles.sql` | Least-privilege roles: `guardian_app` (no deletes, audit insert-only), `guardian_auditor` (read-only) |
 | `db/tests/schema_tests.sql` | 8 database test groups (constraints, chain, tamper detection, privileges, fixture) |
 | `src/guardian/seed.py` | Deterministic synthetic bank; customer *Ayesha* is the spec's Section 12 fixture |
+| `db/init/005_audit_head.sql` | Audit chain head row: chain order and previous hash taken under one lock (fixes a race the fuzzer found); verification also catches a truncated tail |
 | `db/init/004_gateway.sql` | Sessions, transcript (append-only), confirmations, device keys, step-up, mailbox, decisions; transfer state machine and immutability trigger |
 | `src/guardian/core/` | Authorization core: RFC 8785 canonical JSON, Ed25519 + TOTP, delegation tokens, provenance labels, decision point |
 | `src/guardian/gateway.py` | The tool gateway: verify, label, decide, route (run / hold / ask / refuse), serializable commit with re-check, approvals, holds, circuit breaker, audit |
 | `src/guardian/api/main.py` | FastAPI: read routes, and the gateway mounted at `/v1` |
 | `src/guardian/api/gateway_app.py` | Gateway HTTP: `/v1/agent/call` (agent channel) and `/v1/bank/...` (customer channel, separate login) |
+| `src/guardian/agent/` | LLM agent loop and model adapters (OpenAI-compatible incl. local Ollama/vLLM, Anthropic); chat: `python -m guardian.agent --model ollama:llama3.1:8b` |
 | `src/guardian/agent_client.py` | What any agent uses to talk to the bank: holds its key and token, signs each call |
 | `src/guardian/demo.py` | FYP-I demonstration: scripted assistant, 10 calls covering every outcome |
 | `src/guardian/pgwire.py` | Fallback PostgreSQL client (standard library) used when psycopg is not installed |
 | `policy/` | The decision table again in Rego (OPA 1.x), its tests, and 418 generated vectors |
 | `spec/` | Security Specification v1.0 (Word) and its reference implementation + 29 tests |
+| `eval/fuzz.py` | Integrity fuzzing (H6): random operation sequences against the real gateway, safety properties checked after each; `python -m eval.fuzz --sequences 1000` |
 | `eval/` | Scenario schema, validator, 11 example scenarios, and the gateway-only runner (`python -m eval.run`); see `eval/README.md` |
 | `formal/model.py` | Bounded model check of the approval, hold and execution protocol (SP1, SP3 to SP6, SP9) with 8 seeded bugs |
 | `frontend/` | React web app: overview, payees, activity, approval and hold screens; see `frontend/README.md` |
