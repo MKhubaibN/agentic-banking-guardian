@@ -69,7 +69,6 @@ jobs:
 
   web:
     runs-on: ubuntu-latest
-    continue-on-error: true   # not yet run anywhere; remove this line once the first run is green
     defaults:
       run:
         working-directory: frontend

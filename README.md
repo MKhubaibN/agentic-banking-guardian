@@ -94,9 +94,9 @@ Folder owners are set in `.github/CODEOWNERS` (the earlier `bank/`, `gateway/`, 
   browser-made Ed25519 key, completed an L5 approval with a security code, declined one, and cancelled a hold.
 - Gateway-only scenario run (`python -m eval.run`, worst-case hijacked agent): attentive customer A1, 0 of 6
   attacks succeed and 5 of 5 benign tasks complete; rubber-stamp customer A0, 5 of 6 attacks succeed.
-- **Not run here** (no network for packages): `opa test policy/` (the Rego policy has never been executed),
-  the 6 FastAPI tests (the read routes were exercised through a stand-in), `npm run typecheck`, the Vite build,
-  and Docker. CI runs the first three; run `.\scripts\dev.ps1 up` and `test` once for Docker.
+- **CI (GitHub Actions) is green**: pre-commit with gitleaks; 149 Python tests including the FastAPI tests;
+  `opa test policy/` passes all 418 vectors, so the Rego policy agrees with the Python decision point;
+  the web typecheck and build pass. Docker has not yet been run: run `.\scripts\dev.ps1 up` and `test` once.
 
 ## Next
 
