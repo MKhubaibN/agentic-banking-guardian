@@ -90,15 +90,22 @@ class FixedClock:
 
 
 def issuer_from_env() -> KeyPair:
-    seed = os.environ.get("GUARDIAN_ISSUER_SEED")
-    if seed:
-        return KeyPair.from_seed(bytes.fromhex(seed))
-    return KeyPair.generate()  # development: a fresh issuer per process
+    """GUARDIAN_ISSUER_SEED, else KEY_DIR/issuer.key, else a fresh key for this process (guardian.keys)."""
+    from guardian import keys
+
+    return keys.load_issuer()
+
+
+def previous_issuers_from_env() -> list[bytes]:
+    from guardian import keys
+
+    return keys.previous_issuers()
 
 
 @dataclass
 class Config:
     issuer: KeyPair = field(default_factory=issuer_from_env)
+    previous_issuers: list = field(default_factory=previous_issuers_from_env)  # still accepted after rotation
     hold: timedelta = timedelta(minutes=30)  # spec 9
     approval_ttl: timedelta = timedelta(minutes=5)  # spec 10.2
     stepup_window: timedelta = timedelta(minutes=5)
@@ -332,7 +339,9 @@ class Gateway:
             # ---- G1: token chain, expiry, proof of possession, single-use nonce, live session
             session, verified, why = None, None, None
             try:
-                verified = tokens.verify_token(req.get("token"), self.cfg.issuer.public, now)
+                verified = tokens.verify_token(
+                    req.get("token"), [self.cfg.issuer.public, *self.cfg.previous_issuers], now
+                )
                 tokens.verify_request(req, verified)
                 session = c.one(
                     "SELECT * FROM sessions WHERE session_id = %s AND token_id = %s",

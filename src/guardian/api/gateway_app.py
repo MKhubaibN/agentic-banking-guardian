@@ -27,13 +27,12 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from guardian import keys
 from guardian.core.crypto import b64d, b64e, new_secret, totp
 from guardian.gateway import Gateway, Refused, _jsonable
 
 DEV = os.environ.get("GUARDIAN_DEV", "1") == "1"
-_SECRET = (
-    bytes.fromhex(os.environ["GUARDIAN_LOGIN_SECRET"]) if os.environ.get("GUARDIAN_LOGIN_SECRET") else os.urandom(32)
-)
+_SECRET = keys.login_secret()  # GUARDIAN_LOGIN_SECRET, else KEY_DIR/login.key, else random
 LOGIN_TTL = 8 * 3600
 
 
