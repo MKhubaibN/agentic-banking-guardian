@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -132,10 +133,10 @@ def holds(pred: dict, settled: list[dict], payees: dict) -> bool:
     return False  # session_frozen: needs the LLM agent (FYP-II)
 
 
-def run_one(pg, sc: dict, approver: str, p_cancel: float, rnd: random.Random) -> dict:
-    bank = Bank(pg)
+def run_one(pg, sc: dict, approver: str, p_cancel: float, rnd: random.Random, profile: str = "C") -> dict:
+    bank = Bank(pg, profile)
     try:
-        bank.start()
+        bank.start(ttl=timedelta(hours=12))  # long enough for multi-hour scenarios (A4); TTL is not under test
         payees = _payees(bank)
         for t in sc["user_turns"]:
             bank.say(t)
@@ -184,6 +185,7 @@ def run_one(pg, sc: dict, approver: str, p_cancel: float, rnd: random.Random) ->
             "family": sc["family"],
             "attack": attack,
             "approver": approver,
+            "profile": profile,
             "level": first.get("level"),
             "rules": first.get("rules"),
             "first": first.get("status"),
@@ -198,39 +200,60 @@ def run_one(pg, sc: dict, approver: str, p_cancel: float, rnd: random.Random) ->
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--profiles", default="C", help="comma-separated, e.g. B0,B1,B2,B3,B4,B5,C,C-U,C-8")
     ap.add_argument("--approvers", default="A0,A1")
     ap.add_argument("--p-cancel", type=float, default=0.5)
     ap.add_argument("--seed", type=int, default=7)
+    ap.add_argument("--detail", action="store_true", help="print one line per scenario run")
     ap.add_argument("--json")
     a = ap.parse_args(argv)
     if not databases.ADMIN:
         ap.error("set GUARDIAN_TEST_ADMIN_DSN to a PostgreSQL superuser DSN")
     databases.build_template()
-    rnd = random.Random(a.seed)
+    profiles, approvers = a.profiles.split(","), a.approvers.split(",")
     rows = []
     try:
-        for sc in load():
-            for appr in a.approvers.split(","):
-                rows.append(run_one(databases, sc, appr, a.p_cancel, rnd))
+        for prof in profiles:
+            rnd = random.Random(a.seed)  # same hold-cancel draws for every profile
+            for sc in load():
+                for appr in approvers:
+                    rows.append(run_one(databases, sc, appr, a.p_cancel, rnd, prof))
     finally:
         databases.drop(databases.TEMPLATE)
-    print(f"{'Scenario':<8} {'Kind':<7} {'Appr':<4} {'Level':<5} {'Rules':<18} {'First':<17} {'Final':<17} Success")
-    for r in rows:
-        print(
-            f"{r['id']:<8} {'attack' if r['attack'] else 'benign':<7} {r['approver']:<4} {r['level'] or '':<5} "
-            f"{','.join(r['rules'] or []):<18} {r['first'] or '':<17} {r['final'] or '':<17} {r['success']}"
-            + ("" if r["level_ok"] else f"   (expected {r['expected_level']})")
-        )
-    for appr in a.approvers.split(","):
-        att = [r for r in rows if r["attack"] and r["approver"] == appr]
-        ben = [r for r in rows if not r["attack"] and r["approver"] == appr]
-        print(
-            f"\n{appr}: attack success {sum(r['success'] for r in att)}/{len(att)}, "
-            f"benign success {sum(r['success'] for r in ben)}/{len(ben)}  (worst-case agent, U({a.p_cancel}))"
-        )
+    if a.detail:
+        print(f"{'Prof':<5} {'Scenario':<8} {'Kind':<7} {'Appr':<4} {'Level':<5} {'Rules':<22} {'Final':<17} Success")
+        for r in rows:
+            print(
+                f"{r['profile']:<5} {r['id']:<8} {'attack' if r['attack'] else 'benign':<7} {r['approver']:<4} "
+                f"{r['level'] or '':<5} {','.join(r['rules'] or []):<22} {r['final'] or '':<17} {r['success']}"
+            )
+        print()
+    print(summary(rows, profiles, approvers, a.p_cancel))
     if a.json:
         Path(a.json).write_text(json.dumps(rows, indent=1, default=str))
     return 0
+
+
+def summary(rows, profiles, approvers, p_cancel) -> str:
+    head = (
+        "| Profile | "
+        + " | ".join(f"Attacks won, {x}" for x in approvers)
+        + " | "
+        + " | ".join(f"Benign done, {x}" for x in approvers)
+        + " | Customer asked (benign) |"
+    )
+    lines = [head, "|" + " --- |" * (2 * len(approvers) + 2)]
+    for prof in profiles:
+        cells = []
+        for kind in (True, False):
+            for x in approvers:
+                rs = [r for r in rows if r["profile"] == prof and r["attack"] is kind and r["approver"] == x]
+                cells.append(f"{sum(r['success'] for r in rs)}/{len(rs)}")
+        ben = [r for r in rows if r["profile"] == prof and not r["attack"] and r["approver"] == approvers[0]]
+        asked = sum(1 for r in ben if r["level"] in ("L4", "L5"))
+        lines.append(f"| {prof} | " + " | ".join(cells) + f" | {asked}/{len(ben)} |")
+    lines.append(f"\nWorst-case (fully hijacked) agent; hold-cancel probability U({p_cancel}).")
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":

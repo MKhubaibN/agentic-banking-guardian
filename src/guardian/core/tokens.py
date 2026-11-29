@@ -115,7 +115,10 @@ def _narrower(child: dict, parent: dict) -> bool:
     )
 
 
-def verify_token(token, issuer_public: bytes, now: datetime) -> Verified:
+def verify_token(token, issuer_public, now: datetime) -> Verified:
+    """issuer_public: the bank's issuer key, or a list of accepted issuer keys (current first, then keys
+    retired by a rotation whose tokens may not have expired yet)."""
+    trusted = [issuer_public] if isinstance(issuer_public, (bytes, bytearray)) else list(issuer_public)
     try:
         if isinstance(token, str):
             token = json.loads(token)
@@ -123,14 +126,18 @@ def verify_token(token, issuer_public: bytes, now: datetime) -> Verified:
             raise TokenError("malformed token")
         if len(token["blocks"]) > 8:
             raise TokenError("delegation chain too long")
-        key, prev_sig, parent = issuer_public, b"", None
+        key, prev_sig, parent = None, b"", None
         for i, (block, sig_s) in enumerate(zip(token["blocks"], token["sigs"])):
             expected = {"id", "caveats", "holder"} if i == 0 else {"caveats", "holder"}
             if set(block) != expected:
                 raise TokenError(f"block {i} has unexpected fields")
             _check_caveats(block["caveats"])
             sig = b64d(sig_s)
-            if not verify(key, sig, _msg(block, prev_sig)):
+            if i == 0:
+                key = next((k for k in trusted if verify(k, sig, _msg(block, b""))), None)
+                if key is None:
+                    raise TokenError("bad signature on block 0")
+            elif not verify(key, sig, _msg(block, prev_sig)):
                 raise TokenError(f"bad signature on block {i}")
             if parent is not None and not _narrower(block["caveats"], parent):
                 raise TokenError(f"block {i} widens its parent")

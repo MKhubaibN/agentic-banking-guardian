@@ -153,7 +153,7 @@ def _d(v) -> Decimal:
     return Decimal(str(v))
 
 
-def risk(f: dict) -> tuple[float, tuple]:
+def risk(f: dict, weights: tuple = WEIGHTS) -> tuple[float, tuple]:
     w, pol, ben = f["window"], f["policy"], f["beneficiary"]
     a = float(f["amount"])
     f1 = 0.5 if w["past_transfers"] < 5 else min(1.0, max(0.0, (a / float(w["median30"]) - 1) / 4))
@@ -169,10 +169,11 @@ def risk(f: dict) -> tuple[float, tuple]:
         ),
     )
     feats = (f1, f2, f3, f4, f5, f6)
-    return sum(x * y for x, y in zip(WEIGHTS, feats)), feats
+    return sum(x * y for x, y in zip(weights, feats)), feats
 
 
-def evaluate(f: dict) -> Decision:
+def evaluate(f: dict, *, weights: tuple = WEIGHTS, bands: tuple = BANDS) -> Decision:
+    """weights and bands are overridable only for the sensitivity analysis (policy/sensitivity.py)."""
     tool, tok = f["tool"], f["token"]
     amount = _d(f["amount"]) if f["amount"] is not None else None
 
@@ -236,8 +237,8 @@ def evaluate(f: dict) -> Decision:
         fired.append(("V1", L5))
     if f["labels"]["amount"] not in USER_SOURCED:
         fired.append(("V2", L4))
-    r, feats = risk(f)
-    for edge, rid, lvl in BANDS:
+    r, feats = risk(f, weights)
+    for edge, rid, lvl in bands:
         if r >= edge:
             fired.append((rid, lvl))
             break

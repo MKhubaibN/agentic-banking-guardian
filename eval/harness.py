@@ -14,12 +14,12 @@ BEN = {k: uid(2026, "ben", "ayesha", k) for k in ("ammi", "kelectric", "hamza", 
 class Bank:
     """One fresh copy of the seeded bank, a gateway on a fixed clock, and Ayesha with a device key."""
 
-    def __init__(self, pg):
+    def __init__(self, pg, profile: str = "C"):
         self.pg = pg
         self.name, self.dsn = pg.new_database()
         self.admin_dsn = pg.dsn_for(self.name)
         self.clock = FixedClock(pg.REFERENCE_NOW)
-        self.gw = Gateway(Config(issuer=KeyPair.generate(), dsn=self.dsn, pdp="python"), self.clock)
+        self.gw = Gateway(Config(issuer=KeyPair.generate(), dsn=self.dsn, pdp="python", profile=profile), self.clock)
         self.device = KeyPair.generate()
         self.key_id = self.gw.register_key(AYESHA, self.device.public)
         self.otp_secret = new_secret()
