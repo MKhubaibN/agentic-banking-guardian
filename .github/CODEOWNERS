@@ -9,3 +9,18 @@
 /bank/       @QasimAliRaja
 /eval/       @mysstudy194
 /docs/       @MKhubaibN @QasimAliRaja @mysstudy194
+
+# Step 3 layout (see README). Same owners as the folders above.
+/src/guardian/core/tokens.py      @MKhubaibN
+/src/guardian/core/crypto.py      @MKhubaibN
+/src/guardian/core/canonical.py   @MKhubaibN
+/src/guardian/gateway.py          @QasimAliRaja
+/src/guardian/core/decision.py    @QasimAliRaja
+/src/guardian/core/provenance.py  @QasimAliRaja
+/src/guardian/seed.py             @QasimAliRaja
+/db/                              @QasimAliRaja
+/spec/                            @MKhubaibN @QasimAliRaja @mysstudy194
+/formal/                          @MKhubaibN
+/frontend/                        @MKhubaibN
+/docker-compose.yml               @MKhubaibN
+/Dockerfile                       @MKhubaibN

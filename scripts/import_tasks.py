@@ -18,9 +18,7 @@ import sys
 
 
 def gh(*args):
-    return subprocess.run(
-        ["gh", *args], check=True, capture_output=True, text=True
-    ).stdout.strip()
+    return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
 def main():
@@ -44,17 +42,10 @@ def main():
                 "title",
             )
         )
-        existing = {
-            i["title"].split("]")[0].lstrip("[")
-            for i in issues
-            if i["title"].startswith("[")
-        }
+        existing = {i["title"].split("]")[0].lstrip("[") for i in issues if i["title"].startswith("[")}
         gh("label", "create", "task", "-R", repo, "--force")
     with open(path, newline="", encoding="utf-8-sig") as f:
-        rows = [
-            {k.strip().lower(): (v or "").strip() for k, v in r.items()}
-            for r in csv.DictReader(f)
-        ]
+        rows = [{k.strip().lower(): (v or "").strip() for k, v in r.items()} for r in csv.DictReader(f)]
     ids = [r["id"] for r in rows]
     assert len(ids) == len(set(ids)), "duplicate task IDs in sheet"
     for r in rows:
@@ -62,10 +53,7 @@ def main():
             print(f"skip   {r['id']} (exists)")
             continue
         title = f"[{r['id']}] {r['title']}"
-        body = (
-            f"**Task ID:** {r['id']}\n**Owner:** @{r['owner']}\n"
-            f"**Due:** {r['due']}\n\n{r.get('description', '')}"
-        )
+        body = f"**Task ID:** {r['id']}\n**Owner:** @{r['owner']}\n**Due:** {r['due']}\n\n{r.get('description', '')}"
         print(f"create {title}")
         if dry:
             continue

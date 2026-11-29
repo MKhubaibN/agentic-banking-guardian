@@ -39,3 +39,7 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# office lock files, front-end build
+~$*.docx
+frontend/dist/

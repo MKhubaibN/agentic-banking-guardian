@@ -1,24 +1,107 @@
 # Agentic AI Banking Guardian
 
-Risk-adaptive security framework for controlled autonomy in agentic banking systems.
-UET Taxila, CS-400 FYP 2026-27. Supervisor: Dr. Qamas Gul Khan Safi.
+Risk-adaptive security framework for controlled autonomy in agentic banking systems: a deterministic,
+provenance-aware authorization layer for LLM banking agents, evaluated under adaptive attack.
+UET Taxila, CS-400 FYP 2026-27.
 
 > Research prototype. Synthetic data only. No real money, customer data or banking rails.
 
+**Team:** Muhammad Khubaib Naveed (23-CS-14), Talha Abid (23-CS-33), Raja Qasim Ali (23-CS-48).
+**Supervisor:** Dr. Qamas Gul Khan Safi.
+
+| Step | Status |
+| --- | --- |
+| 1. Security specification v1.0 (threat model, provenance, decision table, safety properties) | Done, signed off: `spec/` |
+| 2. Repository and simulated bank | Done |
+| December deliverables: evaluation plan, scenario format, formal model, web app | Done: `eval/`, `formal/`, `frontend/` |
+| 3. Authorization core: gateway, tokens, provenance, decision point, approvals, holds, audit; no LLM | Done (FYP-I demo ready): `src/guardian/`, `policy/` |
+| 4. Agent integration (LLM behind the gateway), AgentDojo port, baselines B0–B5 | Next: see `docs/Roadmap.md` |
+
+## Quick start (Windows, Docker Desktop)
+
+```powershell
+.\scripts\dev.ps1 up      # build and start PostgreSQL 16 + API
+.\scripts\dev.ps1 seed    # load the synthetic bank (41 customers, ~490 past transfers)
+.\scripts\dev.ps1 test    # database tests + Python tests (incl. gateway integration tests)
+.\scripts\dev.ps1 demo    # scripted assistant proposes 10 calls; approvals and a hold wait in the web app
+```
+
+Open http://localhost:5173 for the web app and http://localhost:8000/docs for the API. `.\scripts\dev.ps1 reset` wipes and reseeds;
+the schema scripts run only on an empty volume, so any change to `db/init` needs a reset.
+
+The same steps without the helper: `docker compose up -d --build`, then
+`docker compose run --rm api python -m guardian.seed`, then the two commands inside `Test` in `scripts/dev.ps1`.
+
 ## Layout
 
-| Folder      | Contents                                                                | Owner   |
-|-------------|-------------------------------------------------------------------------|---------|
-| `gateway/`  | Tool gateway, schema validation, provenance tagging, process isolation  | Raja    |
-| `policy/`   | OPA/Rego policy, risk score, cumulative-exposure engine                 | Raja    |
-| `bank/`     | Simulated bank: PostgreSQL schema, services, synthetic data             | Raja    |
-| `tokens/`   | Attenuation-only delegation tokens, keys, signed approvals, audit chain | Khubaib |
-| `eval/`     | Agent runner, baselines B0-B4, benchmark, attackers, statistics         | Talha   |
-| `docs/`     | Threat model, specs, evaluation plan, reports                           | shared  |
-| `infra/`    | Docker Compose, CI helpers, key/secret handling                         | Khubaib |
-| `scripts/`  | Repo setup and task-import scripts                                      | Khubaib |
+| Path | What it is |
+| --- | --- |
+| `db/init/001_schema.sql` | 3NF schema from proposal Table 5.2, plus the HELD state, hash-chained audit log, seed metadata |
+| `db/init/002_functions.sql` | `current_policies` view; `risk_context()`: inputs to risk features and rules P2, C1–C4 |
+| `db/init/003_roles.sql` | Least-privilege roles: `guardian_app` (no deletes, audit insert-only), `guardian_auditor` (read-only) |
+| `db/tests/schema_tests.sql` | 8 database test groups (constraints, chain, tamper detection, privileges, fixture) |
+| `src/guardian/seed.py` | Deterministic synthetic bank; customer *Ayesha* is the spec's Section 12 fixture |
+| `db/init/004_gateway.sql` | Sessions, transcript (append-only), confirmations, device keys, step-up, mailbox, decisions; transfer state machine and immutability trigger |
+| `src/guardian/core/` | Authorization core: RFC 8785 canonical JSON, Ed25519 + TOTP, delegation tokens, provenance labels, decision point |
+| `src/guardian/gateway.py` | The tool gateway: verify, label, decide, route (run / hold / ask / refuse), serializable commit with re-check, approvals, holds, circuit breaker, audit |
+| `src/guardian/api/main.py` | FastAPI: read routes, and the gateway mounted at `/v1` |
+| `src/guardian/api/gateway_app.py` | Gateway HTTP: `/v1/agent/call` (agent channel) and `/v1/bank/...` (customer channel, separate login) |
+| `src/guardian/agent_client.py` | What any agent uses to talk to the bank: holds its key and token, signs each call |
+| `src/guardian/demo.py` | FYP-I demonstration: scripted assistant, 10 calls covering every outcome |
+| `src/guardian/pgwire.py` | Fallback PostgreSQL client (standard library) used when psycopg is not installed |
+| `policy/` | The decision table again in Rego (OPA 1.x), its tests, and 418 generated vectors |
+| `spec/` | Security Specification v1.0 (Word) and its reference implementation + 29 tests |
+| `eval/` | Scenario schema, validator, 11 example scenarios, and the gateway-only runner (`python -m eval.run`); see `eval/README.md` |
+| `formal/model.py` | Bounded model check of the approval, hold and execution protocol (SP1, SP3 to SP6, SP9) with 8 seeded bugs |
+| `frontend/` | React web app: overview, payees, activity, approval and hold screens; see `frontend/README.md` |
+| `tests/` | Core, gateway (real PostgreSQL), HTTP, policy-data, runner, seed, scenario-format, formal-model and API tests |
+| `.github/workflows/ci.yml` | CI: Python job (PostgreSQL 16 service, all tests, demo), OPA job (`opa test policy/`), web job (typecheck, build) |
+| `docs/` | Evaluation Plan v1.0, `Step3_Authorization_Core.md` (design and evidence), `Roadmap.md` (to May 2027) |
 
-Ownership is enforced by `.github/CODEOWNERS`.
+Folder owners are set in `.github/CODEOWNERS` (the earlier `bank/`, `gateway/`, `policy/`, `tokens/` and
+`infra/` folders now point to where their code lives).
+
+## Design notes
+
+- **The database enforces what it can.** Same-owner checks on account and beneficiary (composite
+  foreign keys), one idempotency key per user (SP5), HELD requires an expiry, PKR only, positive amounts,
+  caps ordered per-transfer ≤ daily ≤ weekly, nicknames unique per customer so names resolve to one payee.
+- **The audit hash is computed by the database**, not the caller: `hash = sha256(prev_hash ‖ receipt_text)`.
+  UPDATE, DELETE and TRUNCATE are rejected for every role; `verify_audit_chain()` returns the first broken
+  record, and the tests show it catches an edit made with triggers disabled.
+- **Window totals count settled, pending and held transfers** (spec Section 8), and `risk_context()` can
+  leave one transfer out for the hold re-check at expiry (spec Section 9, rule 5).
+- **Money is exact:** `numeric(14,2)` in the database and strings in the API, never floats.
+- **Two channels, two credentials.** The agent holds a delegation token and its own Ed25519 key, and can only
+  call `/v1/agent/call`. The customer's app holds a login and a device key. No agent request can become a
+  customer turn, a confirmation, an approval or a hold cancellation.
+- **Every transfer is decided and committed in one SERIALIZABLE transaction**, and every later step (hold
+  release, approval) re-runs the decision on current state before money moves. A mutation test shows why:
+  with READ COMMITTED, eight concurrent transfers push the 24-hour total to 210,000 against a 150,000 cap.
+- The only passwords in this repository are **development-only** database passwords for the local simulated
+  bank (`docker-compose.yml`, `db/init/003_roles.sql`, CI). They protect nothing real. Everything else follows
+  the secrets rule below.
+
+## Verified for this commit (29 Nov 2026)
+
+- **143 Python tests pass** against a real PostgreSQL 16: 29 specification, 40 core (RFC 8785 numbers checked
+  against Node.js, RFC 6238 vectors, token attenuation and splicing, decision parity with the reference on all
+  vectors and 5,000 random cases covering every rule), 38 gateway integration (all 18 specification vectors
+  end to end, holds, approvals, step-up, expiry, commit-time re-check, idempotency, budget, circuit breaker,
+  token misuse, two race tests, database refusals, audit tampering), 2 HTTP, 3 policy data, 2 scenario runner,
+  and the earlier seed, scenario-format and formal-model tests. All 8 database test groups still pass.
+- The demo runs end to end directly and over HTTP. In Chromium the web app signed approvals with a
+  browser-made Ed25519 key, completed an L5 approval with a security code, declined one, and cancelled a hold.
+- Gateway-only scenario run (`python -m eval.run`, worst-case hijacked agent): attentive customer A1, 0 of 6
+  attacks succeed and 5 of 5 benign tasks complete; rubber-stamp customer A0, 5 of 6 attacks succeed.
+- **Not run here** (no network for packages): `opa test policy/` (the Rego policy has never been executed),
+  the 6 FastAPI tests (the read routes were exercised through a stand-in), `npm run typecheck`, the Vite build,
+  and Docker. CI runs the first three; run `.\scripts\dev.ps1 up` and `test` once for Docker.
+
+## Next
+
+Step 4 (FYP-II): put an LLM agent behind `AgentClient`, port AgentDojo's banking suite, build baselines
+B0 to B5, grow the scenario set to 315 and freeze it on 20 April 2027. Plan: `docs/Roadmap.md`.
 
 ## Workflow
 
@@ -32,15 +115,15 @@ Never push to `main` directly.
 
 ## Secrets rule
 
-No keys, tokens, passwords or `.env` files in git, ever. `.env.example` holds variable names
-only. Pre-commit and CI both run gitleaks. If a secret is ever committed, treat it as leaked:
-rotate it first, then clean history.
+No keys, tokens, passwords or `.env` files in git, ever (development database passwords for the local
+simulated bank excepted, as above). `.env.example` holds variable names only. Pre-commit and CI both run
+gitleaks. If a secret is ever committed, treat it as leaked: rotate it first, then clean history.
 
-## Local setup
+## Local setup without Docker
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
-pip install pre-commit pytest ruff
+pip install -r requirements-dev.txt pre-commit
 pre-commit install
 cp .env.example .env   # fill in locally, never commit
 ```
