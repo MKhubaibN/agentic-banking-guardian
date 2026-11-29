@@ -222,4 +222,4 @@ f6 := min([1, max([
 
 features := [f1, f2, f3, f4, f5, f6]
 
-r := sum([w * f | some i, f in features; w := weights[i]])
+r := sum([x | some i, f in features; x := weights[i] * f])
