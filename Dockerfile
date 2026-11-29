@@ -11,7 +11,7 @@ COPY eval ./eval
 COPY formal ./formal
 COPY policy ./policy
 COPY db ./db
-RUN useradd --create-home app && chown -R app /app
+RUN useradd --create-home app && mkdir -p /keys /keys-public && chown -R app /app /keys /keys-public
 USER app
 EXPOSE 8000
 CMD ["uvicorn", "guardian.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -39,7 +39,11 @@ def build_template() -> None:
         for f in sorted((ROOT / "db" / "init").glob("*.sql")):
             c.run(f.read_text())
         c.run(to_sql(generate(40, 2026, REFERENCE_NOW)))
-        c.run("GRANT CONNECT ON DATABASE " + TEMPLATE + " TO guardian_app, guardian_auditor")
+        c.run(
+            "GRANT CONNECT ON DATABASE "
+            + TEMPLATE
+            + " TO guardian_app, guardian_auditor, guardian_gateway, guardian_bankapp"
+        )
 
 
 def new_database() -> tuple[str, str]:

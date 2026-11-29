@@ -14,12 +14,25 @@ BEN = {k: uid(2026, "ben", "ayesha", k) for k in ("ammi", "kelectric", "hamza", 
 class Bank:
     """One fresh copy of the seeded bank, a gateway on a fixed clock, and Ayesha with a device key."""
 
-    def __init__(self, pg, profile: str = "C"):
+    def __init__(self, pg, profile: str = "C", isolated: bool = False):
         self.pg = pg
         self.name, self.dsn = pg.new_database()
         self.admin_dsn = pg.dsn_for(self.name)
         self.clock = FixedClock(pg.REFERENCE_NOW)
-        self.gw = Gateway(Config(issuer=KeyPair.generate(), dsn=self.dsn, pdp="python", profile=profile), self.clock)
+        self.gw = Gateway(
+            Config(
+                issuer=KeyPair.generate(),
+                dsn=self.dsn,
+                pdp="python",
+                profile=profile,
+                customer_dsn=None,
+                issuer_public=None,
+            ),
+            self.clock,
+        )
+        if isolated:  # GWY-02: agent channel and customer channel as two database roles
+            self.gw.cfg.dsn = pg.dsn_for(self.name, "guardian_gateway", "guardian_gateway_dev")
+            self.gw.cfg.customer_dsn = pg.dsn_for(self.name, "guardian_bankapp", "guardian_bankapp_dev")
         self.device = KeyPair.generate()
         self.key_id = self.gw.register_key(AYESHA, self.device.public)
         self.otp_secret = new_secret()
