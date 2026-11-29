@@ -35,7 +35,7 @@ CALLS = {
 
 
 def test_all_examples_valid():
-    assert len(EXAMPLES) == 11
+    assert sum(1 for sid in EXAMPLES if sid.endswith("-001")) == 11  # hand-written; the rest are generated
     for sid, s in EXAMPLES.items():
         assert v.check(s, BENS, CAPS) == [], sid
 
