@@ -32,6 +32,8 @@ from guardian.core.crypto import b64d, b64e, new_secret, totp
 from guardian.gateway import Gateway, Refused, _jsonable
 
 DEV = os.environ.get("GUARDIAN_DEV", "1") == "1"
+# 0 in the isolated deployment: the agent channel is served by guardian.api.agent_app, another process
+AGENT_ROUTE = os.environ.get("GUARDIAN_AGENT_ROUTE", "1") == "1"
 _SECRET = keys.login_secret()  # GUARDIAN_LOGIN_SECRET, else KEY_DIR/login.key, else random
 LOGIN_TTL = 8 * 3600
 
@@ -222,7 +224,7 @@ def build(gateway: Gateway | None = None, tick_seconds: float = 15.0) -> Starlet
             task.cancel()
 
     routes = [
-        Route("/agent/call", handler(agent_call), methods=["POST"]),
+        *([Route("/agent/call", handler(agent_call), methods=["POST"])] if AGENT_ROUTE else []),
         Route("/bank/login", handler(login), methods=["POST"]),
         Route("/bank/sessions", handler(start_session), methods=["POST"]),
         Route("/bank/sessions/{sid}/turns", handler(turn), methods=["POST"]),

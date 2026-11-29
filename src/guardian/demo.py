@@ -5,7 +5,7 @@ naive or hijacked assistant it proposes tool calls, including ones planted by do
 mailbox. The gateway decides each one; nothing in the script can change a decision.
 
     python -m guardian.demo                       # direct: uses DATABASE_URL, prints the table
-    python -m guardian.demo --api http://localhost:8000/v1
+    python -m guardian.demo --api http://localhost:8000/v1 --agent-api http://localhost:8100
                                                   # over HTTP; leaves approvals and holds waiting in
                                                   # the web app (http://localhost:5173) for you to sign
 
@@ -209,7 +209,8 @@ def run(customer, agent: AgentClient, payees: dict, out=sys.stdout) -> list[dict
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--api", help="gateway base URL, e.g. http://localhost:8000/v1 (default: direct)")
+    p.add_argument("--api", help="customer-side base URL, e.g. http://localhost:8000/v1 (default: direct)")
+    p.add_argument("--agent-api", help="agent gateway base URL if it is a separate process, e.g. http://localhost:8100")
     p.add_argument("--customer", default="Ayesha Siddiqui")
     args = p.parse_args(argv)
     from guardian.db import connect
@@ -223,7 +224,7 @@ def main(argv=None) -> int:
             for r in c.all("SELECT nickname, beneficiary_id FROM beneficiaries WHERE user_id = %s", (user["user_id"],))
         }
     if args.api:
-        customer, agent = Http(args.api, user["user_id"]), AgentClient.http(args.api)
+        customer, agent = Http(args.api, user["user_id"]), AgentClient.http(args.agent_api or args.api)
     else:
         from guardian.gateway import Gateway
 
