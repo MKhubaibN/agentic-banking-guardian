@@ -38,6 +38,7 @@ customer is asked again at the higher level; L6 rejects.
 | 10.4 Audit chain, least privilege | DB triggers (`001`), `_audit` | every call has a receipt; an edit with triggers disabled is detected |
 | SP5 Exactly once | `idempotency_key`, `UNIQUE(user_id, idempotency_key)` | same key twice → one transfer |
 | SP6 No change after decision | `transactions_guard` trigger | amount edit and illegal state change refused by the database |
+| SP8 under concurrency | `db/init/005_audit_head.sql` (chain head row) | found by `eval/fuzz.py`; `tests/test_audit_race.py` reproduces it deterministically and passes after the fix |
 | Window totals under concurrency | SERIALIZABLE + retry | 2-thread and 8-thread races; with READ COMMITTED the cap is exceeded (210,000 vs 150,000) |
 
 ## Decisions taken while building (and why)

@@ -228,7 +228,7 @@ class Gateway:
             token_id = "tok_" + secrets.token_urlsafe(12)
             exp = now + ttl
             scope = {"tools": sorted(tools), "max_per_call": str(max_per_call), "budget": str(budget)}
-            with c.transaction():
+            with c.transaction(serializable=False):  # row locks suffice; waits for the audit head instead of failing
                 agent = c.one(
                     "INSERT INTO agent_identities (user_id, role, public_key, scope, expires_at) "
                     "VALUES (%s, 'banking-assistant', %s, %s::jsonb, %s) RETURNING agent_id",
@@ -311,7 +311,7 @@ class Gateway:
     def step_up(self, user_id: str, code: str) -> None:
         now = self.clock()
         with self._conn() as c:
-            with c.transaction():
+            with c.transaction(serializable=False):  # row locks suffice; waits for the audit head instead of failing
                 row = c.one("SELECT secret, last_counter FROM user_stepup WHERE user_id = %s FOR UPDATE", (user_id,))
                 if row is None:
                     raise Refused("no security code set up for this customer", 409)
@@ -903,7 +903,7 @@ class Gateway:
     def decline(self, user_id: str, approval_id: str) -> dict:
         now = self.clock()
         with self._conn() as c:
-            with c.transaction():
+            with c.transaction(serializable=False):  # row locks suffice; waits for the audit head instead of failing
                 a = c.one(
                     "SELECT a.approval_id, a.level, t.txn_id, t.user_id, t.session_id, t.state FROM approvals a "
                     "JOIN transactions t USING (txn_id) WHERE a.approval_id = %s FOR UPDATE OF a",
@@ -940,7 +940,7 @@ class Gateway:
         """Only the customer, in the bank's app, can cancel a held transfer (the agent has no tool for it)."""
         now = self.clock()
         with self._conn() as c:
-            with c.transaction():
+            with c.transaction(serializable=False):  # row locks suffice; waits for the audit head instead of failing
                 t = c.one(
                     "SELECT txn_id FROM transactions WHERE txn_id = %s AND user_id = %s AND state = 'HELD' FOR UPDATE",
                     (txn_id, user_id),
@@ -974,7 +974,9 @@ class Gateway:
                 "a.declined_at IS NULL AND a.superseded_at IS NULL AND a.expires_at > %s)",
                 (now,),
             ):
-                with c.transaction():
+                with c.transaction(
+                    serializable=False
+                ):  # row locks suffice; waits for the audit head instead of failing
                     row = c.one(
                         "UPDATE transactions SET state = 'CANCELLED', reason = 'approval expired' "
                         "WHERE txn_id = %s AND state = 'PENDING_APPROVAL' RETURNING txn_id",
