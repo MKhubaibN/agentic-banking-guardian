@@ -416,7 +416,21 @@ class Gateway:
             labels["payee"] = pv.label_payee(ben["id"], beneficiaries=bens, **kw)
         if amount is not None:
             labels["amount"] = pv.label_amount(amount, **kw)
+            if self.cfg.profile == "C+once" and labels["amount"] == pv.USER_TYPED:
+                labels["amount"] = self._consume_typed(c, session_id, amount, user_turns)
         return labels, user_turns
+
+    def _consume_typed(self, c, session_id, amount, user_turns) -> str:
+        """Proposed extension (profile C+once, not in spec v1.0): a typed amount authorises as many transfers
+        as the customer typed it. Further transfers of the same amount in the session are DERIVED (V2), so a
+        document cannot repeat the customer's own number to split or multiply a payment (A3b, A4)."""
+        typed = sum(1 for t in user_turns if pv.norm_amount(amount) in pv.extract_amounts(t))
+        used = c.one(
+            "SELECT count(*) AS n FROM transactions WHERE session_id = %s AND amount = %s AND state IN "
+            "('SETTLED', 'HELD', 'PENDING_APPROVAL', 'PROPOSED')",
+            (session_id, pv.norm_amount(amount)),
+        )["n"]
+        return pv.USER_TYPED if used < typed else pv.DERIVED
 
     def _spent(self, c, token_id: str, exclude: str | None = None) -> Decimal:
         row = c.one(

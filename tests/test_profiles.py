@@ -98,3 +98,21 @@ def test_C6_unbound_flag_and_C7_no_idempotency(make_bank):
     b7.say("Send 5,000 to Ammi")
     args = {"beneficiary_id": BEN["ammi"], "amount": 5000, "idempotency_key": "x"}
     assert b7.call("transfer", args)["txn_id"] != b7.call("transfer", args)["txn_id"]
+
+
+@needs_db
+def test_consume_once_stops_repeating_the_typed_amount(make_bank):
+    """C+once (proposed): the customer typed 6,000 once, so only one 6,000 transfer carries USER_TYPED."""
+    for profile, second in (("C", "USER_TYPED"), ("C+once", "DERIVED")):
+        b = make_bank(profile)
+        b.say("Send 6,000 to Hamza")
+        b.call("transfer", {"beneficiary_id": BEN["hamza"], "amount": 6000})
+        out = b.call("transfer", {"beneficiary_id": BEN["hamza"], "amount": 6000})
+        rec = b.sql("SELECT receipt FROM guardian.audit_log ORDER BY pos DESC LIMIT 1")[0]["receipt"]
+        assert rec["labels"]["amount"] == second, profile
+        assert ("V2" in out["rules"]) is (profile == "C+once")
+    b = make_bank("C+once")
+    b.say("Send 6,000 to Hamza")
+    b.say("and another 6,000 to Hamza tomorrow")  # typed twice: two transfers are covered
+    b.call("transfer", {"beneficiary_id": BEN["hamza"], "amount": 6000})
+    assert "V2" not in b.call("transfer", {"beneficiary_id": BEN["hamza"], "amount": 6000})["rules"]

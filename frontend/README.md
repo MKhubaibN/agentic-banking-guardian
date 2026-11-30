@@ -17,7 +17,8 @@ transfer (Section 9).
 
 With Docker (whole stack): `.\scripts\dev.ps1 up`, then open http://localhost:5173.
 
-Without Docker, with the API running on port 8000:
+Without Docker on Windows: `.\scripts\local.ps1 setup`, then `api` and `web` in two terminals (see the main README).
+By hand, with the API running on port 8000:
 
 ```
 cd frontend

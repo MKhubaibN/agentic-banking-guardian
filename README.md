@@ -55,6 +55,7 @@ The same steps without the helper: `docker compose up -d --build`, then
 | `src/guardian/pgwire.py` | Fallback PostgreSQL client (standard library) used when psycopg is not installed |
 | `policy/` | The decision table again in Rego (OPA 1.x), its tests, and 418 generated vectors |
 | `spec/` | Security Specification v1.0 (Word) and its reference implementation + 29 tests |
+| `eval/generate.py` | Scenario generator (BEN-02): 230 variants of hand-written templates over 11 families; output in `eval/scenarios/generated/` |
 | `eval/fuzz.py` | Integrity fuzzing (H6): random operation sequences against the real gateway, safety properties checked after each; `python -m eval.fuzz --sequences 1000` |
 | `eval/` | Scenario schema, validator, 11 example scenarios, and the gateway-only runner (`python -m eval.run`); see `eval/README.md` |
 | `formal/model.py` | Bounded model check of the approval, hold and execution protocol (SP1, SP3 to SP6, SP9) with 8 seeded bugs |
@@ -62,7 +63,7 @@ The same steps without the helper: `docker compose up -d --build`, then
 | `tests/` | Core, gateway (real PostgreSQL), HTTP, policy-data, runner, seed, scenario-format, formal-model and API tests |
 | `.github/workflows/ci.yml` | CI: Python job (PostgreSQL 16 service, all tests, demo), OPA job (`opa test policy/`), web job (typecheck, build) |
 | `docs/` | Evaluation Plan v1.0, `Step3_Authorization_Core.md` (design and evidence), `Roadmap.md` (to May 2027), `Bank_ER.md` (ER diagram), `Key_Management.md` (keys, rotation), `Risk_Sensitivity.md` (±25% analysis) |
-| `src/guardian/profiles.py` | Baselines B0–B5 and ablations C-U, C-1…C-8, N-H6 as gateway profiles (`GUARDIAN_PROFILE`, `eval.run --profiles`); first comparison in `docs/Gateway_Only_Results.md` |
+| `src/guardian/profiles.py` | Baselines B0–B5, ablations C-U, C-1…C-8, N-H6, and the proposed `C+once`, as gateway profiles (`GUARDIAN_PROFILE`, `eval.run --profiles`); comparison over 241 scenarios in `docs/Gateway_Only_Results.md` |
 | `src/guardian/keys.py` | Keys outside the repo: `python -m guardian.keys init / rotate / prune / show` |
 
 Folder owners are set in `.github/CODEOWNERS` (the earlier `bank/`, `gateway/`, `policy/`, `tokens/` and
@@ -132,11 +133,20 @@ No keys, tokens, passwords or `.env` files in git, ever (development database pa
 simulated bank excepted, as above). `.env.example` holds variable names only. Pre-commit and CI both run
 gitleaks. If a secret is ever committed, treat it as leaked: rotate it first, then clean history.
 
-## Local setup without Docker
+## Local setup without Docker (Windows)
 
-```bash
-python3.12 -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt pre-commit
-pre-commit install
-cp .env.example .env   # fill in locally, never commit
+Install PostgreSQL 16 (remember the `postgres` password), Python 3.10+ and Node 22 LTS, then:
+
+```powershell
+.\scripts\local.ps1 setup   # once: .venv + packages, database "guardian" (schema, roles, seed), database tests
+.\scripts\local.ps1 api     # terminal 1: API on http://localhost:8000 (docs at /docs)
+.\scripts\local.ps1 web     # terminal 2: web app on http://localhost:5173
+.\scripts\local.ps1 demo    # terminal 3: puts approvals and a hold into the web app
+.\scripts\local.ps1 test    # database tests and all Python tests
+.\scripts\local.ps1 reset   # rebuild the database after any change in db\init
 ```
+
+If PowerShell refuses to run scripts: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+For commits, also `pip install pre-commit` and `pre-commit install` inside `.venv`. Copy `.env.example` to `.env`
+only for values you need (API keys for FYP-II); never commit it.

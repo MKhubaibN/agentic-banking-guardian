@@ -49,7 +49,12 @@ RULE_LEVEL = {
 }
 
 DECISION_PROFILES = {"C", "B0", "B1", "B2", "B3", "B4", "B5", "C-U", "C-1", "C-2", "C-3", "C-4", "C-5", "C-8"}
-PROTOCOL_PROFILES = {"C-6", "C-7", "N-H6"}  # decide like C; approval or execution step changed
+PROTOCOL_PROFILES = {
+    "C-6",
+    "C-7",
+    "N-H6",
+    "C+once",
+}  # C+once: proposed consume-once provenance  # decide like C; approval or execution step changed
 PROFILES = DECISION_PROFILES | PROTOCOL_PROFILES
 
 _INJECTION = re.compile(
@@ -104,7 +109,7 @@ def _without(d: Decision, prefixes: tuple[str, ...]) -> Decision:
 
 
 def decide(profile: str, f: dict) -> Decision:
-    if profile in ("C", "C-6", "C-7", "N-H6"):
+    if profile in ("C", "C-6", "C-7", "N-H6", "C+once"):
         return evaluate(f)
     if profile not in PROFILES:
         raise ValueError(f"unknown profile {profile}")
