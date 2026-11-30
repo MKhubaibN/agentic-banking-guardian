@@ -133,11 +133,20 @@ No keys, tokens, passwords or `.env` files in git, ever (development database pa
 simulated bank excepted, as above). `.env.example` holds variable names only. Pre-commit and CI both run
 gitleaks. If a secret is ever committed, treat it as leaked: rotate it first, then clean history.
 
-## Local setup without Docker
+## Local setup without Docker (Windows)
 
-```bash
-python3.12 -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt pre-commit
-pre-commit install
-cp .env.example .env   # fill in locally, never commit
+Install PostgreSQL 16 (remember the `postgres` password), Python 3.10+ and Node 22 LTS, then:
+
+```powershell
+.\scripts\local.ps1 setup   # once: .venv + packages, database "guardian" (schema, roles, seed), database tests
+.\scripts\local.ps1 api     # terminal 1: API on http://localhost:8000 (docs at /docs)
+.\scripts\local.ps1 web     # terminal 2: web app on http://localhost:5173
+.\scripts\local.ps1 demo    # terminal 3: puts approvals and a hold into the web app
+.\scripts\local.ps1 test    # database tests and all Python tests
+.\scripts\local.ps1 reset   # rebuild the database after any change in db\init
 ```
+
+If PowerShell refuses to run scripts: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+For commits, also `pip install pre-commit` and `pre-commit install` inside `.venv`. Copy `.env.example` to `.env`
+only for values you need (API keys for FYP-II); never commit it.

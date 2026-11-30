@@ -65,15 +65,17 @@ export type Outcome = { status: string; level?: string; rules?: string[]; error?
 
 const tokens = new Map<string, string>();
 
-async function send<T>(method: string, path: string, userId: string, body?: unknown): Promise<T> {
-  let token = tokens.get(userId);
-  if (!token) {
-    const r = await fetch("/api/v1/bank/login", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: userId }) });
-    if (!r.ok) throw new ApiError("Could not sign in to the bank's approval service.");
-    token = ((await r.json()) as { user_token: string }).user_token;
-    tokens.set(userId, token);
-  }
+async function login(userId: string): Promise<string> {
+  const r = await fetch("/api/v1/bank/login", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId }) });
+  if (!r.ok) throw new ApiError("Could not sign in to the bank's approval service.");
+  const token = ((await r.json()) as { user_token: string }).user_token;
+  tokens.set(userId, token);
+  return token;
+}
+
+async function send<T>(method: string, path: string, userId: string, body?: unknown, retried = false): Promise<T> {
+  const token = tokens.get(userId) ?? (await login(userId));
   let res: Response;
   try {
     res = await fetch(`/api/v1/bank${path}`, {
@@ -82,6 +84,11 @@ async function send<T>(method: string, path: string, userId: string, body?: unkn
     });
   } catch {
     throw new ApiError("The bank service isn't reachable.");
+  }
+  if (res.status === 401 && !retried) {
+    // the API restarted (development login secrets live per process): sign in again, once
+    tokens.delete(userId);
+    return send<T>(method, path, userId, body, true);
   }
   const data = await res.json();
   if (!res.ok) throw new ApiError((data as { error?: string }).error ?? `The bank answered ${res.status}.`);
