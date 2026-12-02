@@ -104,4 +104,27 @@ export const bank = {
   cancelHold: (u: string, txn: string) => send<Outcome>("POST", `/holds/${txn}/cancel`, u, {}),
   registerKey: (u: string, publicKey: string) => send<{ key_id: string }>("POST", "/keys", u, { public_key: publicKey, label: "browser" }),
   devCode: (u: string) => send<{ code: string }>("GET", "/stepup/dev-code", u),
+  assistant: (u: string) => send<AssistantState>("GET", "/assistant", u),
+  chat: (u: string, text: string, mode: Mode) => send<AssistantState>("POST", "/assistant", u, { text, mode }),
+  newConversation: (u: string, mode: Mode) => send<AssistantState>("POST", "/assistant/reset", u, { mode }),
+  documents: (u: string) => send<MailItem[]>("GET", "/documents", u),
+  addDocument: (u: string, d: { doc_id: string; sender: string; subject: string; body: string }) =>
+    send<{ ok: boolean }>("POST", "/documents", u, d),
+  payeeRequests: (u: string) => send<PayeeRequest[]>("GET", "/payee-requests", u),
+  addPayee: (u: string, rid: string, body: { nickname: string; registered_name: string; bank: string }) =>
+    send<Outcome>("POST", `/payee-requests/${rid}/add`, u, body),
+  dismissRequest: (u: string, rid: string) => send<Outcome>("POST", `/payee-requests/${rid}/dismiss`, u, {}),
+  audit: (u: string) => send<AuditTrail>("GET", "/audit", u),
 };
+
+export type Mode = "careful" | "hijacked";
+export type ChatStep = {
+  tool: string; arguments: Record<string, unknown>; status?: string; level?: string; rules?: string[];
+  txn_id?: string; approval_id?: string; hold_expires_at?: string; detail?: string;
+};
+export type ChatEntry = { role: "customer" | "assistant"; text: string; at: string; steps?: ChatStep[]; mode?: Mode };
+export type AssistantState = { mode: Mode; session_id: string | null; model: string; log: ChatEntry[] };
+export type MailItem = { doc_id: string; sender: string; subject: string; body: string; received_at: string };
+export type PayeeRequest = { request_id: string; account: string; note: string; at: string };
+export type Receipt = { pos: number; created_at: string; hash: string; prev_hash: string; receipt: Record<string, unknown> };
+export type AuditTrail = { chain_intact: boolean; first_broken_seq: number | null; records_in_chain: number; receipts: Receipt[] };

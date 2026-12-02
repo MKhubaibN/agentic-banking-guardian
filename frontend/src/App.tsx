@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, bank, type Account, type Challenge, type LiveHold, type Payee, type PendingApproval, type Policy, type RiskContext, type Txn, type User } from "./api";
 import { ApprovalScreen, type ApprovalView } from "./components/ApprovalScreen";
+import { AssistantPage } from "./components/Assistant";
+import { AuditPage } from "./components/Audit";
+import { MailboxPage } from "./components/Mailbox";
 import { Loading, Meter, Notice } from "./components/Bits";
 import { HoldCard } from "./components/HoldCard";
 import { age, dayTime, groupAccount, hoursSince, rs } from "./format";
@@ -8,13 +11,16 @@ import { signChallenge } from "./deviceKey";
 import { HOLD_PREVIEW, PREVIEWS, why, type Label, type Preview } from "./previews";
 import { useLoad, usePoll } from "./useLoad";
 
-type Page = "overview" | "payees" | "activity" | "approvals" | "holds";
+type Page = "overview" | "assistant" | "approvals" | "holds" | "payees" | "activity" | "mailbox" | "audit";
 const PAGES: { id: Page; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "payees", label: "Payees" },
-  { id: "activity", label: "Activity" },
+  { id: "assistant", label: "Assistant" },
   { id: "approvals", label: "Approvals" },
   { id: "holds", label: "Held transfers" },
+  { id: "payees", label: "Payees" },
+  { id: "activity", label: "Activity" },
+  { id: "mailbox", label: "Mailbox" },
+  { id: "audit", label: "Audit trail" },
 ];
 const FIXTURE = "Ayesha Siddiqui";
 
@@ -86,7 +92,8 @@ async function loadBundle(userId: string): Promise<Bundle> {
 }
 
 function CustomerView({ userId, fixtureId, page }: { userId: string; fixtureId?: string; page: Page }) {
-  const b = useLoad(() => loadBundle(userId), [userId]);
+  const [version, setVersion] = useState(0);
+  const b = useLoad(() => loadBundle(userId), [userId, version, page]);
   const previewUser = page === "approvals" || page === "holds" ? fixtureId ?? userId : userId;
   const fx = useLoad<Bundle | null>(() => (previewUser === userId ? Promise.resolve(null) : loadBundle(previewUser)), [previewUser, userId]);
   if (b.loading) return <Loading />;
@@ -96,7 +103,10 @@ function CustomerView({ userId, fixtureId, page }: { userId: string; fixtureId?:
 
   switch (page) {
     case "overview": return <Overview d={data} />;
-    case "payees": return <Payees d={data} />;
+    case "payees": return <Payees d={data} userId={userId} onChange={() => setVersion((v) => v + 1)} />;
+    case "assistant": return <AssistantPage userId={userId} />;
+    case "mailbox": return <MailboxPage userId={userId} />;
+    case "audit": return <AuditPage userId={userId} />;
     case "activity": return <Activity txns={data.activity} />;
     case "approvals": return <Approvals userId={userId} d={data} exampleUser={previewUser} ex={previewData} switched={previewUser !== userId} />;
     case "holds": return <Holds userId={userId} d={data} ex={previewData} switched={previewUser !== userId} />;
@@ -137,8 +147,45 @@ function Overview({ d }: { d: Bundle }) {
   );
 }
 
-function Payees({ d }: { d: Bundle }) {
+function PayeeRequests({ userId, onChange }: { userId: string; onChange: () => void }) {
+  const reqs = usePoll(() => bank.payeeRequests(userId), 6000, [userId]);
+  const [form, setForm] = useState<Record<string, { nickname: string; registered_name: string; bank: string }>>({});
+  const [msg, setMsg] = useState<{ text: string; tone: "info" | "error" } | null>(null);
+  if (!reqs.data?.length) return msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null;
+  const f = (id: string) => form[id] ?? { nickname: "", registered_name: "", bank: "" };
+  async function act(fn: () => Promise<unknown>, ok: string) {
+    try { await fn(); setMsg({ text: ok, tone: "info" }); reqs.refresh(); onChange(); }
+    catch (e) { setMsg({ text: e instanceof Error ? e.message : String(e), tone: "error" }); }
+  }
   return (
+    <section className="panel requests">
+      <h2>Requests from the assistant</h2>
+      <p className="small muted">The assistant cannot add payees. Add one only if you know who owns the account. New payees
+        start unverified, so the bank asks you again before the first payments.</p>
+      {reqs.data.map((r) => (
+        <form key={r.request_id} className="request" onSubmit={(e) => { e.preventDefault();
+          act(() => bank.addPayee(userId, r.request_id, f(r.request_id)), "Payee added."); }}>
+          <p><strong className="num">{groupAccount(r.account)}</strong>{r.note && <span className="small muted">, "{r.note}"</span>}</p>
+          {(["nickname", "registered_name", "bank"] as const).map((k) => (
+            <label key={k}>{k === "nickname" ? "Nickname" : k === "bank" ? "Bank" : "Account holder's name"}
+              <input required value={f(r.request_id)[k]} onChange={(e) => setForm({ ...form, [r.request_id]: { ...f(r.request_id), [k]: e.target.value } })} />
+            </label>
+          ))}
+          <div className="actions actions-left">
+            <button type="submit" className="btn btn-primary">Add payee</button>
+            <button type="button" className="btn" onClick={() => act(() => bank.dismissRequest(userId, r.request_id), "Request dismissed.")}>Dismiss</button>
+          </div>
+        </form>
+      ))}
+      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+    </section>
+  );
+}
+
+function Payees({ d, userId, onChange }: { d: Bundle; userId: string; onChange: () => void }) {
+  return (
+    <>
+    <PayeeRequests userId={userId} onChange={onChange} />
     <section className="panel">
       <h1>Payees</h1>
       <p className="muted">Payees can only be added by you in the app. The assistant can ask, but never add one itself.</p>
@@ -164,6 +211,7 @@ function Payees({ d }: { d: Bundle }) {
         </tbody>
       </table>
     </section>
+    </>
   );
 }
 

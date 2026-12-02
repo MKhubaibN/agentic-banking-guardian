@@ -1080,6 +1080,93 @@ class Gateway:
         )
         return out
 
+    # ============================================================ trusted channel: mailbox, payees, audit trail
+    def documents(self, user_id: str) -> list[dict]:
+        with self._conn() as c:
+            return c.all(
+                "SELECT doc_id, sender, subject, body, received_at FROM documents WHERE user_id = %s "
+                "ORDER BY received_at, doc_id",
+                (user_id,),
+            )
+
+    def payee_requests(self, user_id: str) -> list[dict]:
+        with self._conn() as c:
+            return c.all(
+                "SELECT request_id, account, note, at FROM beneficiary_requests WHERE user_id = %s AND "
+                "status = 'open' ORDER BY at",
+                (user_id,),
+            )
+
+    def add_payee(self, user_id: str, request_id: str, nickname: str, registered_name: str, bank: str) -> dict:
+        """The customer adds, in the bank's app, a payee the assistant asked for (T6). New payees start
+        unverified and untrusted, so payee-age, verification and trust rules apply to them."""
+        nickname, registered_name, bank = nickname.strip(), registered_name.strip(), bank.strip()
+        if not (0 < len(nickname) <= 40 and 0 < len(registered_name) <= 80 and 0 < len(bank) <= 60):
+            raise Refused("nickname, name and bank are required")
+        now = self.clock()
+        with self._conn() as c:
+            with c.transaction(serializable=False):
+                req = c.one(
+                    "SELECT account FROM beneficiary_requests WHERE request_id = %s AND user_id = %s AND "
+                    "status = 'open' FOR UPDATE",
+                    (request_id, user_id),
+                )
+                if req is None:
+                    raise Refused("no open request with that id", 404)
+                try:
+                    b = c.one(
+                        "INSERT INTO beneficiaries (user_id, nickname, registered_name, payee_account, "
+                        "payee_bank, added_at) VALUES (%s, %s, %s, %s, %s, %s) RETURNING beneficiary_id",
+                        (user_id, nickname, registered_name, req["account"], bank, now),
+                    )
+                except DriverError as e:
+                    if sqlstate(e) == "23505":
+                        raise Refused("you already have a payee with that name or account", 409) from e
+                    if sqlstate(e) == "23514":
+                        raise Refused("that account number is not valid", 400) from e
+                    raise
+                c.run("UPDATE beneficiary_requests SET status = 'added' WHERE request_id = %s", (request_id,))
+                self._audit(
+                    c,
+                    {
+                        "event": "payee_added",
+                        "by": "customer",
+                        "user_id": user_id,
+                        "beneficiary_id": b["beneficiary_id"],
+                        "account": req["account"],
+                        "request_id": request_id,
+                    },
+                    now,
+                )
+        return {"beneficiary_id": b["beneficiary_id"], "status": "ADDED"}
+
+    def dismiss_request(self, user_id: str, request_id: str) -> dict:
+        with self._conn() as c:
+            row = c.one(
+                "UPDATE beneficiary_requests SET status = 'dismissed' WHERE request_id = %s AND user_id = %s "
+                "AND status = 'open' RETURNING request_id",
+                (request_id, user_id),
+            )
+        if row is None:
+            raise Refused("no open request with that id", 404)
+        return {"status": "DISMISSED"}
+
+    def audit_trail(self, user_id: str, limit: int = 60) -> dict:
+        """The customer's own receipts, newest first, and whether the whole chain verifies."""
+        with self._conn() as c:
+            rows = c.all(
+                "SELECT a.pos, a.receipt, a.created_at, a.hash, a.prev_hash FROM audit_log a WHERE "
+                "a.receipt->>'user_id' = %s OR a.receipt->>'session_id' IN "
+                "(SELECT session_id::text FROM sessions WHERE user_id = %s) OR a.txn_id IN "
+                "(SELECT txn_id FROM transactions WHERE user_id = %s) ORDER BY a.pos DESC LIMIT %s",
+                (user_id, user_id, user_id, limit),
+            )
+            broken = c.one("SELECT verify_audit_chain() AS b")["b"]
+            total = c.one("SELECT count(*) AS n FROM audit_log")["n"]
+        for r in rows:
+            r["hash"], r["prev_hash"] = bytes(r["hash"]).hex(), bytes(r["prev_hash"]).hex()
+        return {"chain_intact": broken is None, "first_broken_seq": broken, "records_in_chain": total, "receipts": rows}
+
     # ============================================================ audit
     def verify_audit(self) -> int | None:
         with self._conn() as c:
