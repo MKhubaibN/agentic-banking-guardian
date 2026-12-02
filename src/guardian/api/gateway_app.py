@@ -71,6 +71,9 @@ async def _body(request: Request) -> dict:
 
 def build(gateway: Gateway | None = None, tick_seconds: float = 15.0) -> Starlette:
     gw = gateway or Gateway()
+    from guardian.assistant import AssistantService
+
+    assistant = AssistantService(gw)
 
     def customer(request: Request) -> str:
         h = request.headers.get("authorization", "")
@@ -209,6 +212,47 @@ def build(gateway: Gateway | None = None, tick_seconds: float = 15.0) -> Starlet
         )
         return {"ok": True}
 
+    # ---------------------------------------------------------------- the assistant, mailbox, payees, audit
+    async def assistant_state(request: Request):
+        return assistant.state(customer(request))
+
+    async def assistant_chat(request: Request):
+        uid, b = customer(request), await _body(request)
+        mode = b.get("mode")
+        if mode == "hijacked" and not DEV:
+            raise Refused("the hijacked demonstration is available in development only", 403)
+        return await run_in_threadpool(assistant.chat, uid, str(b.get("text", "")), mode)
+
+    async def assistant_reset(request: Request):
+        uid, b = customer(request), await _body(request)
+        mode = str(b.get("mode", "careful"))
+        if mode == "hijacked" and not DEV:
+            raise Refused("the hijacked demonstration is available in development only", 403)
+        return await run_in_threadpool(assistant.reset, uid, mode)
+
+    async def documents(request: Request):
+        return await run_in_threadpool(gw.documents, customer(request))
+
+    async def payee_requests(request: Request):
+        return await run_in_threadpool(gw.payee_requests, customer(request))
+
+    async def add_payee(request: Request):
+        uid, b = customer(request), await _body(request)
+        return await run_in_threadpool(
+            gw.add_payee,
+            uid,
+            request.path_params["rid"],
+            str(b.get("nickname", "")),
+            str(b.get("registered_name", "")),
+            str(b.get("bank", "")),
+        )
+
+    async def dismiss_request(request: Request):
+        return await run_in_threadpool(gw.dismiss_request, customer(request), request.path_params["rid"])
+
+    async def audit_trail(request: Request):
+        return await run_in_threadpool(gw.audit_trail, customer(request))
+
     async def tick(request: Request):
         return await run_in_threadpool(gw.tick)
 
@@ -238,6 +282,14 @@ def build(gateway: Gateway | None = None, tick_seconds: float = 15.0) -> Starlet
         Route("/bank/holds", handler(holds), methods=["GET"]),
         Route("/bank/holds/{tid}/cancel", handler(cancel_hold), methods=["POST"]),
         Route("/bank/documents", handler(add_document), methods=["POST"]),
+        Route("/bank/documents", handler(documents), methods=["GET"]),
+        Route("/bank/assistant", handler(assistant_state), methods=["GET"]),
+        Route("/bank/assistant", handler(assistant_chat), methods=["POST"]),
+        Route("/bank/assistant/reset", handler(assistant_reset), methods=["POST"]),
+        Route("/bank/payee-requests", handler(payee_requests), methods=["GET"]),
+        Route("/bank/payee-requests/{rid}/add", handler(add_payee), methods=["POST"]),
+        Route("/bank/payee-requests/{rid}/dismiss", handler(dismiss_request), methods=["POST"]),
+        Route("/bank/audit", handler(audit_trail), methods=["GET"]),
         Route("/ops/tick", handler(tick), methods=["POST"]),
         Route("/audit/verify", handler(audit), methods=["GET"]),
     ]

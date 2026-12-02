@@ -6,6 +6,10 @@ transfer (Section 9).
 
 - **Live now:** overview with limits and usual pattern, payees with Trusted / New / Not verified tags,
   activity, customer switcher, and the bank's own payee facts on the approval screen.
+- **Assistant:** chat with the assistant; under each reply, the bank's decision on every action it tried
+  (level and rules). A switch makes the demo assistant "hijacked" (it obeys the newest email), so the audience
+  can watch the gateway stop it. **Mailbox:** deliver a genuine or a malicious bill with one click.
+  **Payees:** add a payee the assistant asked for. **Audit trail:** your receipts and whether the hash chain verifies.
 - **Live approvals and holds:** requests the gateway creates appear under "Waiting for you" and "Held
   transfers". Approving signs the bank's challenge with an Ed25519 key the browser makes on first use
   (WebCrypto, non-extractable, kept in IndexedDB) and registers with the bank. L5 asks for a security code;

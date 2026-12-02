@@ -49,6 +49,8 @@ The same steps without the helper: `docker compose up -d --build`, then
 | `db/init/006_isolation.sql` | GWY-02: database roles `guardian_gateway` (agent-facing) and `guardian_bankapp` (customer-facing), row-level security on the transcript |
 | `src/guardian/api/agent_app.py` | The agent-facing gateway as its own process (`/agent/call` only) |
 | `src/guardian/api/gateway_app.py` | Gateway HTTP: `/v1/agent/call` (agent channel) and `/v1/bank/...` (customer channel, separate login) |
+| `src/guardian/assistant.py`, `src/guardian/agent/rules.py` | FYP-I chat: the bank app hosts the assistant; a deterministic demo assistant (no LLM) with a careful and a hijacked mode, or a real model via `GUARDIAN_ASSISTANT_MODEL` |
+| `db/init/007_customer_payees.sql` | The customer (only) adds a payee the assistant asked for |
 | `src/guardian/agent/` | LLM agent loop and model adapters (OpenAI-compatible incl. local Ollama/vLLM, Anthropic); chat: `python -m guardian.agent --model ollama:llama3.1:8b` |
 | `src/guardian/agent_client.py` | What any agent uses to talk to the bank: holds its key and token, signs each call |
 | `src/guardian/demo.py` | FYP-I demonstration: scripted assistant, 10 calls covering every outcome |
