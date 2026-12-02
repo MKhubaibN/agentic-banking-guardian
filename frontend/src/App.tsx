@@ -4,7 +4,8 @@ import { ApprovalScreen, type ApprovalView } from "./components/ApprovalScreen";
 import { AssistantPage } from "./components/Assistant";
 import { AuditPage } from "./components/Audit";
 import { MailboxPage } from "./components/Mailbox";
-import { Loading, Meter, Notice } from "./components/Bits";
+import { CommandCenter } from "./components/CommandCenter";
+import { Loading, Notice } from "./components/Bits";
 import { HoldCard } from "./components/HoldCard";
 import { age, dayTime, groupAccount, hoursSince, rs } from "./format";
 import { signChallenge } from "./deviceKey";
@@ -13,7 +14,7 @@ import { useLoad, usePoll } from "./useLoad";
 
 type Page = "overview" | "assistant" | "approvals" | "holds" | "payees" | "activity" | "mailbox" | "audit";
 const PAGES: { id: Page; label: string }[] = [
-  { id: "overview", label: "Overview" },
+  { id: "overview", label: "Command center" },
   { id: "assistant", label: "Assistant" },
   { id: "approvals", label: "Approvals" },
   { id: "holds", label: "Held transfers" },
@@ -38,6 +39,9 @@ export default function App() {
   const users = useLoad(api.users, []);
   const [userId, setUserId] = useState<string>();
   const [page, setPage] = useState<Page>(pageFromHash);
+  const health = usePoll(api.health, 10000, []);
+  const approvals = usePoll(() => (userId ? bank.approvals(userId) : Promise.resolve([] as PendingApproval[])), 4000, [userId]);
+  const holds = usePoll(() => (userId ? bank.holds(userId) : Promise.resolve([] as LiveHold[])), 5000, [userId]);
 
   useEffect(() => {
     const on = () => setPage(pageFromHash());
@@ -49,19 +53,36 @@ export default function App() {
   }, [users.data, userId]);
 
   const fixtureId = users.data?.find((u) => u.name === FIXTURE)?.user_id;
+  const me = users.data?.find((u) => u.user_id === userId);
+  const online = health.data?.status === "ok" && health.data.database;
+  const badge: Partial<Record<Page, { n: number; tone: string }>> = {
+    approvals: { n: approvals.data?.length ?? 0, tone: "gold" },
+    holds: { n: holds.data?.length ?? 0, tone: "teal" },
+  };
 
   return (
     <div className="shell">
       <aside className="rail">
-        <p className="brand">Guardian Bank</p>
-        <p className="brand-sub">Simulated bank for the Agentic AI Banking Guardian project</p>
+        <div className="brand-row">
+          <span className="brand-mark" aria-hidden="true" />
+          <div>
+            <p className="brand">Guardian</p>
+            <p className="brand-sub">Agentic banking command center</p>
+          </div>
+        </div>
         <nav aria-label="Sections">
           <ul className="plain">
-            {PAGES.map((p) => (
-              <li key={p.id}>
-                <a href={`#${p.id}`} aria-current={page === p.id ? "page" : undefined}>{p.label}</a>
-              </li>
-            ))}
+            {PAGES.map((p) => {
+              const b = badge[p.id];
+              return (
+                <li key={p.id}>
+                  <a href={`#${p.id}`} aria-current={page === p.id ? "page" : undefined}>
+                    <span>{p.label}</span>
+                    {b && b.n > 0 && <span className={`nav-badge nav-badge-${b.tone}`} aria-label={`${b.n} waiting`}>{b.n}</span>}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </nav>
         {users.data && (
@@ -74,9 +95,23 @@ export default function App() {
         )}
       </aside>
       <main className="main">
+        <header className="topbar">
+          <div>
+            <p className="topbar-kicker">{PAGES.find((p) => p.id === page)?.label}</p>
+            <p className="topbar-who">{me?.name ?? "Loading…"}</p>
+          </div>
+          <div className="topbar-status">
+            <span className={`status-pill${online ? "" : " is-down"}`} role="status">
+              <span className="pulse" aria-hidden="true" />
+              {health.data ? (online ? "Gateway online" : "Database unreachable") : health.error ? "Bank service unreachable" : "Connecting…"}
+            </span>
+            {health.data && <span className="status-pill is-quiet mono">spec {health.data.spec_version}</span>}
+          </div>
+        </header>
         {users.loading && <Loading />}
         {users.error && <Notice tone="error">{users.error}</Notice>}
-        {userId && <CustomerView key={userId} userId={userId} fixtureId={fixtureId} page={page} />}
+        {userId && <CustomerView key={userId} userId={userId} fixtureId={fixtureId} page={page}
+          approvals={approvals.data ?? []} holds={holds.data ?? []} />}
       </main>
     </div>
   );
@@ -91,7 +126,7 @@ async function loadBundle(userId: string): Promise<Bundle> {
   return { account, payees, policy, risk, activity };
 }
 
-function CustomerView({ userId, fixtureId, page }: { userId: string; fixtureId?: string; page: Page }) {
+function CustomerView({ userId, fixtureId, page, approvals, holds }: { userId: string; fixtureId?: string; page: Page; approvals: PendingApproval[]; holds: LiveHold[] }) {
   const [version, setVersion] = useState(0);
   const b = useLoad(() => loadBundle(userId), [userId, version, page]);
   const previewUser = page === "approvals" || page === "holds" ? fixtureId ?? userId : userId;
@@ -102,7 +137,7 @@ function CustomerView({ userId, fixtureId, page }: { userId: string; fixtureId?:
   const previewData = fx.data ?? data;
 
   switch (page) {
-    case "overview": return <Overview d={data} />;
+    case "overview": return <CommandCenter userId={userId} account={data.account} payees={data.payees} policy={data.policy} approvals={approvals} holds={holds} />;
     case "payees": return <Payees d={data} userId={userId} onChange={() => setVersion((v) => v + 1)} />;
     case "assistant": return <AssistantPage userId={userId} />;
     case "mailbox": return <MailboxPage userId={userId} />;
@@ -111,40 +146,6 @@ function CustomerView({ userId, fixtureId, page }: { userId: string; fixtureId?:
     case "approvals": return <Approvals userId={userId} d={data} exampleUser={previewUser} ex={previewData} switched={previewUser !== userId} />;
     case "holds": return <Holds userId={userId} d={data} ex={previewData} switched={previewUser !== userId} />;
   }
-}
-
-function Overview({ d }: { d: Bundle }) {
-  const median = d.risk.median_30d ? Number(d.risk.median_30d) : null;
-  return (
-    <>
-      <section className="hero" aria-label="Balance">
-        <p className="muted">Current account {groupAccount(d.account.account_number)}</p>
-        <p className="balance num">{rs(d.account.balance)}</p>
-      </section>
-      <section className="grid-2">
-        <div className="panel">
-          <h2>Your limits</h2>
-          <Meter label="Sent in the last 24 hours" used={Number(d.risk.total_24h)} limit={Number(d.policy.daily_cap)} />
-          <Meter label="Sent in the last 7 days" used={Number(d.risk.total_7d)} limit={Number(d.policy.weekly_cap)} />
-          <p className="small muted">Largest single transfer: {rs(d.policy.per_txn_cap)}.
-            {d.policy.agent_trusted_payees_only ? " The assistant may only pay your trusted payees." : ""}</p>
-        </div>
-        <div className="panel">
-          <h2>Your usual pattern</h2>
-          <dl className="facts">
-            <dt>Usual transfer, last 30 days</dt><dd className="num">{median ? rs(median) : "Not enough history yet"}</dd>
-            <dt>Transfers in the last 30 days</dt><dd className="num">{d.risk.past_transfers}</dd>
-            <dt>Payees added in the last 24 hours</dt><dd className="num">{d.risk.new_payees_24h}</dd>
-            <dt>Transfers on hold</dt><dd className="num">{d.risk.active_holds}</dd>
-          </dl>
-        </div>
-      </section>
-      <section className="panel">
-        <h2>Recent activity</h2>
-        <Activity txns={d.activity.slice(0, 5)} compact />
-      </section>
-    </>
-  );
 }
 
 function PayeeRequests({ userId, onChange }: { userId: string; onChange: () => void }) {

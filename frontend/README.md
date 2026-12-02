@@ -4,7 +4,7 @@ React 19 + TypeScript + Vite. It shows the simulated bank (live, through the rea
 the two screens the security specification defines: the approval screen (Section 10.1) and the held
 transfer (Section 9).
 
-- **Live now:** overview with limits and usual pattern, payees with Trusted / New / Not verified tags,
+- **Live now:** command center (agent activity, authorization queue, risk scores, spending, permissions, alerts, live audit log), payees with Trusted / New / Not verified tags,
   activity, customer switcher, and the bank's own payee facts on the approval screen.
 - **Assistant:** chat with the assistant; under each reply, the bank's decision on every action it tried
   (level and rules). A switch makes the demo assistant "hijacked" (it obeys the newest email), so the audience
