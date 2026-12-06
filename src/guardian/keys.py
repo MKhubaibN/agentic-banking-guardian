@@ -3,6 +3,7 @@
 Keys live in KEY_DIR, a folder outside the repository (default: ~/.guardian-keys):
 
     issuer.key           32-byte Ed25519 seed (hex) the bank signs delegation tokens with
+    issuer.pub           its public key (not secret): the only issuer file the agent-facing process gets
     issuer.previous.pub  public keys of earlier issuers, one per line (base64url), still accepted
                          for verification until every token they signed has expired
     login.key            32-byte secret (hex) for the development customer login
@@ -65,6 +66,13 @@ def load_issuer(d: Path | None = None) -> KeyPair:
     return KeyPair.from_seed(bytes.fromhex(seed)) if seed else KeyPair.generate()
 
 
+def load_issuer_public(d: Path | None = None) -> bytes | None:
+    """For the agent-facing process, which verifies tokens but must not be able to issue them:
+    GUARDIAN_ISSUER_PUBLIC (base64url) or KEY_DIR/issuer.pub. None when neither is set."""
+    v = os.environ.get("GUARDIAN_ISSUER_PUBLIC") or _read((d or key_dir()) / "issuer.pub")
+    return b64d(v) if v else None
+
+
 def previous_issuers(d: Path | None = None) -> list[bytes]:
     text = _read((d or key_dir()) / "issuer.previous.pub") or ""
     return [b64d(line.strip()) for line in text.splitlines() if line.strip()]
@@ -80,6 +88,7 @@ def init(d: Path) -> None:
         raise KeyError_(f"{d} is inside a git repository; keys must live outside it (set KEY_DIR)")
     _write_secret(d / "issuer.key", secrets.token_hex(32))
     _write_secret(d / "login.key", secrets.token_hex(32))
+    _write_public(d)
 
 
 def rotate(d: Path) -> None:
@@ -92,6 +101,13 @@ def rotate(d: Path) -> None:
     prev.append(b64e(KeyPair.from_seed(bytes.fromhex(old)).public))
     _write_secret(d / "issuer.previous.pub", "\n".join(p for p in prev if p), overwrite=True)
     _write_secret(d / "issuer.key", secrets.token_hex(32), overwrite=True)
+    _write_public(d)
+
+
+def _write_public(d: Path) -> None:
+    """issuer.pub is not secret: give it (alone) to the agent-facing process."""
+    seed = _read(d / "issuer.key")
+    _write_secret(d / "issuer.pub", b64e(KeyPair.from_seed(bytes.fromhex(seed)).public), overwrite=True)
 
 
 def prune(d: Path) -> None:

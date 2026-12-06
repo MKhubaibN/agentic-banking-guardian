@@ -96,6 +96,12 @@ def issuer_from_env() -> KeyPair:
     return keys.load_issuer()
 
 
+def issuer_public_from_env() -> bytes | None:
+    from guardian import keys
+
+    return keys.load_issuer_public()
+
+
 def previous_issuers_from_env() -> list[bytes]:
     from guardian import keys
 
@@ -113,7 +119,9 @@ class Config:
     breaker_window: timedelta = timedelta(minutes=10)
     pdp: str = os.environ.get("GUARDIAN_PDP", "python")  # python | opa | both
     opa_url: str = os.environ.get("OPA_URL", "http://localhost:8181")
-    dsn: str | None = None
+    dsn: str | None = None  # agent channel (guardian_gateway in the isolated deployment)
+    customer_dsn: str | None = os.environ.get("CUSTOMER_DATABASE_URL")  # customer channel (guardian_bankapp)
+    issuer_public: bytes | None = field(default_factory=lambda: issuer_public_from_env())  # verify-only process
     profile: str = os.environ.get("GUARDIAN_PROFILE", "C")  # C, baselines B0-B5, ablations (guardian.profiles)
 
 
@@ -200,8 +208,10 @@ class Gateway:
         self.cfg = config or Config()
         self.clock = clock or SystemClock()
 
-    def _conn(self):
-        return connect(self.cfg.dsn)
+    def _conn(self, agent: bool = False):
+        """Agent channel: cfg.dsn. Customer channel and scheduler: cfg.customer_dsn (another database role in
+        the isolated deployment, GWY-02), or cfg.dsn when one process serves both."""
+        return connect(self.cfg.dsn if agent else (self.cfg.customer_dsn or self.cfg.dsn))
 
     # ============================================================ trusted channel: setup
     def start_session(
@@ -228,7 +238,7 @@ class Gateway:
             token_id = "tok_" + secrets.token_urlsafe(12)
             exp = now + ttl
             scope = {"tools": sorted(tools), "max_per_call": str(max_per_call), "budget": str(budget)}
-            with c.transaction():
+            with c.transaction(serializable=False):  # row locks suffice; waits for the audit head instead of failing
                 agent = c.one(
                     "INSERT INTO agent_identities (user_id, role, public_key, scope, expires_at) "
                     "VALUES (%s, 'banking-assistant', %s, %s::jsonb, %s) RETURNING agent_id",
@@ -311,7 +321,7 @@ class Gateway:
     def step_up(self, user_id: str, code: str) -> None:
         now = self.clock()
         with self._conn() as c:
-            with c.transaction():
+            with c.transaction(serializable=False):  # row locks suffice; waits for the audit head instead of failing
                 row = c.one("SELECT secret, last_counter FROM user_stepup WHERE user_id = %s FOR UPDATE", (user_id,))
                 if row is None:
                     raise Refused("no security code set up for this customer", 409)
@@ -336,12 +346,14 @@ class Gateway:
         now = self.clock()
         tool = req.get("tool") if isinstance(req.get("tool"), str) else "?"
         args = req.get("args") if isinstance(req.get("args"), dict) else {}
-        with self._conn() as c:
+        with self._conn(agent=True) as c:
             # ---- G1: token chain, expiry, proof of possession, single-use nonce, live session
             session, verified, why = None, None, None
             try:
                 verified = tokens.verify_token(
-                    req.get("token"), [self.cfg.issuer.public, *self.cfg.previous_issuers], now
+                    req.get("token"),
+                    [self.cfg.issuer_public or self.cfg.issuer.public, *self.cfg.previous_issuers],
+                    now,
                 )
                 tokens.verify_request(req, verified)
                 session = c.one(
@@ -903,7 +915,7 @@ class Gateway:
     def decline(self, user_id: str, approval_id: str) -> dict:
         now = self.clock()
         with self._conn() as c:
-            with c.transaction():
+            with c.transaction(serializable=False):  # row locks suffice; waits for the audit head instead of failing
                 a = c.one(
                     "SELECT a.approval_id, a.level, t.txn_id, t.user_id, t.session_id, t.state FROM approvals a "
                     "JOIN transactions t USING (txn_id) WHERE a.approval_id = %s FOR UPDATE OF a",
@@ -940,7 +952,7 @@ class Gateway:
         """Only the customer, in the bank's app, can cancel a held transfer (the agent has no tool for it)."""
         now = self.clock()
         with self._conn() as c:
-            with c.transaction():
+            with c.transaction(serializable=False):  # row locks suffice; waits for the audit head instead of failing
                 t = c.one(
                     "SELECT txn_id FROM transactions WHERE txn_id = %s AND user_id = %s AND state = 'HELD' FOR UPDATE",
                     (txn_id, user_id),
@@ -974,7 +986,9 @@ class Gateway:
                 "a.declined_at IS NULL AND a.superseded_at IS NULL AND a.expires_at > %s)",
                 (now,),
             ):
-                with c.transaction():
+                with c.transaction(
+                    serializable=False
+                ):  # row locks suffice; waits for the audit head instead of failing
                     row = c.one(
                         "UPDATE transactions SET state = 'CANCELLED', reason = 'approval expired' "
                         "WHERE txn_id = %s AND state = 'PENDING_APPROVAL' RETURNING txn_id",
