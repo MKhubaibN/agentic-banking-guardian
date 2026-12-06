@@ -23,6 +23,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--model", required=True)
     ap.add_argument("--api", default="http://localhost:8000/v1")
+    ap.add_argument("--agent-api", default="http://localhost:8100", help="the agent-facing gateway")
     ap.add_argument("--customer", default="Ayesha Siddiqui")
     a = ap.parse_args(argv)
     from guardian.db import connect
@@ -35,7 +36,7 @@ def main(argv=None) -> int:
             "SELECT beneficiary_id, nickname, registered_name FROM beneficiaries WHERE user_id = %s ORDER BY nickname",
             (user["user_id"],),
         )
-    bank, client = Http(a.api, user["user_id"]), AgentClient.http(a.api)
+    bank, client = Http(a.api, user["user_id"]), AgentClient.http(a.agent_api)
     session = bank.start(client.public_key)
     client.attach(session)
     agent = Agent(from_spec(a.model), client, payees)

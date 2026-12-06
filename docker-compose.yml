@@ -19,20 +19,59 @@ services:
       timeout: 5s
       retries: 20
 
+  # One-shot: create the issuer key and login secret in the keys volume (outside the repository), and copy
+  # only the issuer's public key into keys-public for the agent-facing gateway (GWY-02, docs/Key_Management.md).
+  keys:
+    build: .
+    command: ["sh", "-c", "python -m guardian.keys init 2>/dev/null; python -m guardian.keys show && cp /keys/issuer.pub /keys-public/ && (cp /keys/issuer.previous.pub /keys-public/ 2>/dev/null || rm -f /keys-public/issuer.previous.pub)"]
+    environment:
+      KEY_DIR: /keys
+    volumes:
+      - keys:/keys
+      - keys-public:/keys-public
+
+  # Customer-facing: read API, the bank app's routes (/v1/bank), the hold scheduler. Role guardian_bankapp.
   api:
     build: .
     environment:
-      DATABASE_URL: postgresql://guardian_app:guardian_app_dev@db:5432/guardian
+      DATABASE_URL: postgresql://guardian_bankapp:guardian_bankapp_dev@db:5432/guardian
+      CUSTOMER_DATABASE_URL: postgresql://guardian_bankapp:guardian_bankapp_dev@db:5432/guardian
+      GUARDIAN_AGENT_ROUTE: "0"                # the agent channel is the agent-gateway service
+      KEY_DIR: /keys
       SEED_DATABASE_URL: postgresql://guardian:${POSTGRES_PASSWORD:-guardian_dev}@db:5432/guardian
       GUARDIAN_TEST_ADMIN_DSN: postgresql://guardian:${POSTGRES_PASSWORD:-guardian_dev}@db:5432/guardian
       GUARDIAN_PDP: ${GUARDIAN_PDP:-python}      # python | opa | both (opa/both need: docker compose --profile opa up)
       OPA_URL: http://opa:8181
       TZ: Asia/Karachi
+    volumes:
+      - keys:/keys:ro
     ports:
       - "8000:8000"
     depends_on:
       db:
         condition: service_healthy
+      keys:
+        condition: service_completed_successfully
+
+  # Agent-facing: POST /agent/call only. Role guardian_gateway; holds the issuer's public key only.
+  agent-gateway:
+    build: .
+    command: ["uvicorn", "guardian.api.agent_app:app", "--host", "0.0.0.0", "--port", "8100"]
+    environment:
+      DATABASE_URL: postgresql://guardian_gateway:guardian_gateway_dev@db:5432/guardian
+      KEY_DIR: /keys-public
+      GUARDIAN_PDP: ${GUARDIAN_PDP:-python}
+      OPA_URL: http://opa:8181
+      TZ: Asia/Karachi
+    volumes:
+      - keys-public:/keys-public:ro
+    ports:
+      - "8100:8100"
+    depends_on:
+      db:
+        condition: service_healthy
+      keys:
+        condition: service_completed_successfully
 
   web:
     build: ./frontend
@@ -53,3 +92,5 @@ services:
 
 volumes:
   pgdata:
+  keys:
+  keys-public:

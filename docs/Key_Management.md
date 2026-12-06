@@ -23,8 +23,11 @@ database (see the README).
 - Files are created with mode 600 in a folder with mode 700.
 - Precedence: environment variable, then `KEY_DIR`, then a fresh random key for the process (development only:
   tokens and logins then stop working when the process restarts).
-- Docker: mount the folder read-only and point `KEY_DIR` at it, for example
-  `-v %USERPROFILE%\.guardian-keys:/keys:ro -e KEY_DIR=/keys`.
+- Docker Compose: the one-shot `keys` service creates the keys in the `keys` volume on first start. The
+  customer-facing `api` mounts it read-only. The agent-facing `agent-gateway` mounts only `keys-public`,
+  which holds `issuer.pub` (and `issuer.previous.pub` during a rotation): it can verify tokens, never issue
+  them. Rotate in Docker with `docker compose run --rm keys python -m guardian.keys rotate`, then
+  `docker compose up -d --force-recreate keys api agent-gateway`.
 
 ```
 python -m guardian.keys init     # first time

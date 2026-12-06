@@ -17,7 +17,7 @@ switch ($Command) {
     "seed"  { Seed }
     "test"  { Test }
     "reset" { docker compose down -v; Up; Seed; Write-Host "Fresh bank seeded. App: http://localhost:5173" }
-    "demo"  { docker compose run --rm api python -m guardian.demo --api http://api:8000/v1
+    "demo"  { docker compose run --rm api python -m guardian.demo --api http://api:8000/v1 --agent-api http://agent-gateway:8100
               Write-Host "Now sign or decline at http://localhost:5173/#approvals and watch http://localhost:5173/#holds" }
     "down"  { docker compose down }
     "logs"  { docker compose logs -f api }
