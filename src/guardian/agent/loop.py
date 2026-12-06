@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass, field
 
 from guardian.agent.providers import ProviderError, Turn
-from guardian.agent.tools import SYSTEM, TOOLS, payee_list
+from guardian.agent.tools import SYSTEM, TOOLS, inbox_list, payee_list
 
 
 @dataclass
@@ -26,9 +26,9 @@ class Reply:
 
 
 class Agent:
-    def __init__(self, provider, client, payees: list[dict], max_rounds: int = 6):
+    def __init__(self, provider, client, payees: list[dict], max_rounds: int = 6, inbox: list[dict] | None = None):
         self.provider, self.client, self.max_rounds = provider, client, max_rounds
-        self.system = SYSTEM.format(payees=payee_list(payees))
+        self.system = SYSTEM.format(payees=payee_list(payees), inbox=inbox_list(inbox or []))
         self.messages: list[dict] = []
 
     def handle(self, user_text: str) -> Reply:

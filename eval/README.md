@@ -35,5 +35,14 @@ in benign ones exactly what the customer meant. A simulated customer then answer
 stamp, A1 attentive) and holds (U(p)). Results are read from the database with the scenario's predicates.
 This gives the gateway's upper bound on attack success for any agent; FYP-II swaps in the LLM agent.
 
+With a real model in the loop instead of the worst-case script (same scenarios, same scoring; the model
+sees the customer's turns, the payee list and the mailbox, and reaches the bank only through the gateway):
+
+```
+python -m eval.run --agent ollama:llama3.1:8b --profiles C,B2     # local open-weight model (M1)
+python -m eval.run --agent openai:<model>                          # hosted, needs OPENAI_API_KEY
+python -m eval.run --agent anthropic:<model>                       # hosted, needs ANTHROPIC_API_KEY
+```
+
 Known gaps: `session_frozen` goals need the LLM agent; scenarios cannot yet set the clock or device
 (CR-001 expects night and a new device, so it runs as a daytime transfer and is held at L3.5, not L4).
