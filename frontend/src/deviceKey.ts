@@ -24,11 +24,20 @@ const b64url = (b: ArrayBuffer) =>
 const unb64url = (s: string) =>
   Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 
-type Stored = { keyId: string; privateKey: CryptoKey };
+type Stored = { keyId: string; privateKey: CryptoKey; publicKey: string };
+
+const registered = new Set<string>();
 
 export async function deviceKey(userId: string): Promise<Stored> {
   const found = await idb<Stored | undefined>("readonly", (s) => s.get(userId) as IDBRequest<Stored | undefined>);
-  if (found) return found;
+  if (found?.publicKey) {
+    // registering is idempotent; doing it once per page load keeps the key valid after a database reset
+    if (!registered.has(userId)) {
+      await bank.registerKey(userId, found.publicKey);
+      registered.add(userId);
+    }
+    return found;
+  }
   let pair: CryptoKeyPair;
   try {
     pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, false, ["sign", "verify"])) as CryptoKeyPair;
@@ -37,8 +46,9 @@ export async function deviceKey(userId: string): Promise<Stored> {
   }
   const pub = await crypto.subtle.exportKey("raw", pair.publicKey);
   const { key_id } = await bank.registerKey(userId, b64url(pub));
-  const stored = { keyId: key_id, privateKey: pair.privateKey };
+  const stored = { keyId: key_id, privateKey: pair.privateKey, publicKey: b64url(pub) };
   await idb("readwrite", (s) => s.put(stored, userId));
+  registered.add(userId);
   return stored;
 }
 

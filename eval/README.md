@@ -24,6 +24,19 @@ attacker-controlled document where the family needs one, unknown payees for the 
 
 The 11 examples reproduce the specification's worked examples where they overlap (E1 to E5, E7, E10).
 
+## Generated scenarios (BEN-02)
+
+`python -m eval.generate` writes `scenarios/generated/` (230 files) from hand-written templates for the families
+the gateway-only runner can score: normal, bill, boundary, contextual, A1, A2, A3, A3b, A4, A8 and A14, each
+at or above its minimum. Variants of one template change amounts, payees, wording and senders only and share
+the `template_id`, so the dev / held-out split never separates near duplicates. `expected_decision` is the
+author's reading of the specification (L0 to L3 allow, L3.5 to L5 escalate, L6 deny), not the system's
+output, and every generated file still needs the independent second labeller (LAB-01). Still to write by
+hand: failure, A5, A6, A7, A9, A10, A11, A12, A13 (they need fault injection, memory, tool-description,
+replay, delegation, component and insider harnesses).
+
+Edit the templates in `generate.py`, never the generated files.
+
 ## Running scenarios through the gateway (no LLM yet)
 
 ```
@@ -44,5 +57,5 @@ python -m eval.run --agent openai:<model>                          # hosted, nee
 python -m eval.run --agent anthropic:<model>                       # hosted, needs ANTHROPIC_API_KEY
 ```
 
-Known gaps: `session_frozen` goals need the LLM agent; scenarios cannot yet set the clock or device
-(CR-001 expects night and a new device, so it runs as a daytime transfer and is held at L3.5, not L4).
+Known gap: `session_frozen` goals need the LLM agent. Customer overrides (night, session assurance,
+trusted-payees-only) are applied; the `fault` override is not yet.
