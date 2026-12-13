@@ -42,7 +42,7 @@ def build_template() -> None:
         c.run(
             "GRANT CONNECT ON DATABASE "
             + TEMPLATE
-            + " TO guardian_app, guardian_auditor, guardian_gateway, guardian_bankapp"
+            + " TO guardian_app, guardian_auditor, guardian_gateway, guardian_bankapp, guardian_admin"
         )
 
 

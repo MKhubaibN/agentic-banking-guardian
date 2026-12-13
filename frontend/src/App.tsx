@@ -93,6 +93,7 @@ export default function App() {
             </select>
           </label>
         )}
+        <a className="admin-link small" href="#admin">Bank administration</a>
       </aside>
       <main className="main">
         <header className="topbar">
