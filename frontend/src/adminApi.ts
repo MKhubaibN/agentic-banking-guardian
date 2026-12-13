@@ -15,7 +15,7 @@ export const adminSession = {
     token = t;
     try { if (t) sessionStorage.setItem(KEY, t); else sessionStorage.removeItem(KEY); } catch { /* private window */ }
   },
-  onEnd(fn: (reason?: string) => void) { listeners.add(fn); return () => listeners.delete(fn); },
+  onEnd(fn: (reason?: string) => void): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; },
 };
 
 async function call<T>(method: string, path: string, body?: unknown, background = false): Promise<T> {
