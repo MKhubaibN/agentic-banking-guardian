@@ -3,6 +3,7 @@
 * The read-only routes below let people and tests inspect the bank.
 * Every state change (transfers, holds, approvals) goes through the tool gateway, mounted at /v1
   (guardian.api.gateway_app), which applies Security Specification v1.0.
+* The bank's administrator signs in at /v1/admin (guardian.api.admin_app): control without money movement.
 Run: uvicorn guardian.api.main:app --reload   then open http://localhost:8000/docs
 """
 
@@ -16,7 +17,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException, Query
 
 from guardian import SPEC_VERSION, __version__
-from guardian.api import gateway_app
+from guardian.api import admin_app, gateway_app
 from guardian.db import DriverError, fetch_all, fetch_one
 
 
@@ -35,6 +36,7 @@ app = FastAPI(
     "Amounts are PKR strings to keep them exact.",
     lifespan=lifespan,
 )
+app.mount("/v1/admin", admin_app.app)  # ADM-01: the administrator (before /v1, which would otherwise match)
 app.mount("/v1", gateway_app.app)
 
 

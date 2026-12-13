@@ -362,6 +362,9 @@ class Gateway:
                 )
                 if session is None or session["user_id"] != verified.user_id:
                     raise tokens.TokenError("token does not match a session")
+                agent_row = c.one("SELECT revoked_at FROM agent_identities WHERE agent_id = %s", (session["agent_id"],))
+                if agent_row and agent_row["revoked_at"] is not None:  # ADM-01: revoked by the administrator
+                    raise tokens.TokenError("this assistant has been revoked by the bank")
                 try:
                     c.run(
                         "INSERT INTO request_nonces (token_id, nonce, at) VALUES (%s, %s, %s)",
@@ -493,8 +496,20 @@ class Gateway:
         )
         if self.cfg.profile == "B3":
             f = dict(f, injection_detected=profiles.DETECTOR(self._transcript(c, session["session_id"])[1]))
-        d = self._pdp(f)
+        d = self._admin_switch(c, tool, self._pdp(f))
         return f, d, {"account": acct, "policy": pol, "beneficiary": ben, "labels": labels, "amount": amount}
+
+    @staticmethod
+    def _admin_switch(c, tool: str, d: Decision) -> Decision:
+        """ADM-01: the administrator's system-wide switch on agent autonomy, applied after the decision table.
+        It can only raise the level: K1 refuses every agent call, K2 makes every agent payment ask the customer."""
+        row = c.one("SELECT agent_mode FROM system_settings")
+        mode = row["agent_mode"] if row else "normal"
+        if mode == "suspended" and d.level < L6:
+            return Decision(L6, (*d.rules, "K1"), d.r, d.features)
+        if mode == "confirm_all" and tool == "transfer" and d.level < L4:
+            return Decision(L4, (*d.rules, "K2"), d.r, d.features)
+        return d
 
     def _pdp(self, f: dict) -> Decision:
         """The decision point. OPA mode fails closed: any error or disagreement gives G6 (L6)."""
