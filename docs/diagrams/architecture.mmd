@@ -1,0 +1,28 @@
+flowchart LR
+  subgraph Customer["Customer (trusted channel)"]
+    UI["Web app<br/>React + Vite :5173"]
+  end
+  subgraph Bank["Bank side"]
+    API["Bank app + gateway API<br/>Starlette :8000"]
+    AS["Assistant host<br/>agent loop"]
+    GW["Agent-facing gateway<br/>separate process :8100"]
+    DEC["Decision core<br/>Python table + Rego (OPA)<br/>must agree"]
+    DB[("PostgreSQL 16<br/>ledger, payees, approvals,<br/>holds, hash-chained audit")]
+    ADM["Admin console<br/>AAA, no money movement"]
+  end
+  subgraph Models["Model providers (untrusted)"]
+    RED["Redacting wrapper<br/>pseudonymises PII"]
+    KL["Keyless public endpoints<br/>Pollinations / api.airforce"]
+    OL["Local Ollama<br/>open-weight model"]
+    RU["Rules assistant<br/>deterministic, offline"]
+  end
+  UI -- "typed turns, approvals (Ed25519), cancels" --> API
+  API --> AS
+  AS -- "signed tool calls + delegation token" --> GW
+  GW --> DEC
+  DEC --> DB
+  API --> DB
+  ADM --> DB
+  AS --> RED --> KL
+  AS --> OL
+  AS --> RU

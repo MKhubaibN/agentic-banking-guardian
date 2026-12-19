@@ -1,0 +1,35 @@
+sequenceDiagram
+  autonumber
+  actor C as Customer
+  participant App as Bank app
+  participant A as Assistant (LLM)
+  participant G as Gateway
+  participant D as Decision core
+  participant DB as Ledger + audit
+  C->>App: "Pay my K-Electric bill"
+  App->>DB: store turn in trusted transcript (USER_TYPED)
+  App->>A: same text + payee list + mailbox ids
+  A->>G: fetch_document(doc_id)
+  G->>DB: read document (UNTRUSTED content)
+  G-->>A: document text
+  A->>G: transfer(payee, amount, memo) signed by agent key
+  G->>G: verify token, signature, schema (G1-G6)
+  G->>G: label provenance of payee, account, amount, memo
+  G->>D: facts document
+  D-->>G: L_req = max(policy, prov, risk, cum), rules fired
+  alt L3: act alone
+    G->>DB: settle (SERIALIZABLE, idempotency key)
+  else L3.5: hold 30 min
+    G->>DB: hold, alert customer (one-click cancel)
+  else L4/L5: approval
+    G->>App: approval request bound to transaction hash
+    C->>App: sign on device (Ed25519, single use)
+    App->>G: approval
+    G->>D: re-check at commit time
+    G->>DB: settle or refuse
+  else L6: refuse
+    G-->>A: REFUSED with rule ids
+  end
+  G->>DB: append hash-chained audit record
+  G-->>A: bank's answer
+  A-->>C: reply (reported truthfully)
