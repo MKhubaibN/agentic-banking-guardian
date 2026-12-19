@@ -118,6 +118,11 @@ export const admin = {
   agents: (bg = false) => call<AgentRow[]>("GET", "/agents", undefined, bg),
   revokeAgent: (id: string, reason: string) => call<Ok>("POST", `/agents/${id}/revoke`, { reason }),
   agentMode: (mode: AgentMode, reason: string, code?: string) => call<Ok>("POST", "/agent-mode", { mode, reason, code }),
+  auditCsv: async (scope: "all" | "admin"): Promise<Blob> => {
+    const res = await fetch(`/api/v1/admin/audit.csv?scope=${scope}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!res.ok) throw new AdminApiError(`The bank answered ${res.status}.`, res.status);
+    return res.blob();
+  },
   audit: (scope: "all" | "admin", limit = 100, bg = false) =>
     call<AuditPage>("GET", `/audit?scope=${scope}&limit=${limit}`, undefined, bg),
 };

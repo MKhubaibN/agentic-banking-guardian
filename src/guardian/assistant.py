@@ -52,7 +52,7 @@ class AssistantService:
         if self.model:
             from guardian.agent.providers import from_spec
 
-            return from_spec(self.model)
+            return from_spec(self.model, mode)
         return RuleAssistant(mode)
 
     def _context(self, user_id: str) -> tuple[list[dict], list[dict]]:
@@ -85,9 +85,15 @@ class AssistantService:
         return {
             "mode": conv.mode if conv else "careful",
             "session_id": conv.session["session_id"] if conv else None,
-            "model": self.model or "demo assistant (rules, no LLM)",
+            "model": self._model_label(conv),
             "log": conv.log if conv else [],
         }
+
+    def _model_label(self, conv) -> str:
+        if not self.model:
+            return "demo assistant (rules, no LLM)"
+        served = getattr(conv.agent.provider, "served", None) if conv else None
+        return f"{self.model} (last answer: {served})" if served else self.model
 
     def reset(self, user_id: str, mode: str = "careful") -> dict:
         if mode not in MODES:

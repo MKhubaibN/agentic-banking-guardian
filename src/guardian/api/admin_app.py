@@ -12,7 +12,7 @@ import os
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from guardian.admin import AdminError, AdminService, StepUpFailed, _jsonable
@@ -55,7 +55,8 @@ def build(service: AdminService | None = None) -> Starlette:
                     ctx = await run_in_threadpool(
                         lambda: svc.authenticate(token(request), allow_temporary=temporary_ok, touch=touch)
                     )
-                return _json(await fn(request, ctx))
+                res = await fn(request, ctx)
+                return res if isinstance(res, Response) else _json(res)
             except StepUpFailed as e:  # accounting: the refused attempt is kept, the action is not
                 actor, action = svc._actor(ctx), e.action
                 await run_in_threadpool(lambda: svc._record("step_up_failed", actor=actor, action=action))
@@ -159,6 +160,17 @@ def build(service: AdminService | None = None) -> Starlette:
         q = request.query_params
         return await run_in_threadpool(svc.audit, q.get("scope") == "admin", int(q.get("limit", "100") or 100))
 
+    async def audit_csv(request, ctx):
+        text = await run_in_threadpool(svc.audit_export, ctx, request.query_params.get("scope") == "admin")
+        return Response(
+            text,
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": 'attachment; filename="guardian-audit-log.csv"',
+                "Cache-Control": "no-store",
+            },
+        )
+
     routes = [
         Route("/login", route(login, public=True), methods=["POST"]),
         Route("/logout", route(logout, temporary_ok=True), methods=["POST"]),
@@ -176,6 +188,7 @@ def build(service: AdminService | None = None) -> Starlette:
         Route("/accounts/{aid}/status", route(account_status), methods=["POST"]),
         Route("/payees/{bid}/frozen", route(payee_frozen), methods=["POST"]),
         Route("/payments", route(payments), methods=["GET"]),
+        Route("/audit.csv", route(audit_csv), methods=["GET"]),
         Route("/payments/{tid}/cancel", route(cancel_payment), methods=["POST"]),
         Route("/agents", route(agents), methods=["GET"]),
         Route("/agents/{gid}/revoke", route(revoke_agent), methods=["POST"]),

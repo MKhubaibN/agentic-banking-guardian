@@ -49,7 +49,7 @@ The same steps without the helper: `docker compose up -d --build`, then
 | `db/init/006_isolation.sql` | GWY-02: database roles `guardian_gateway` (agent-facing) and `guardian_bankapp` (customer-facing), row-level security on the transcript |
 | `src/guardian/api/agent_app.py` | The agent-facing gateway as its own process (`/agent/call` only) |
 | `src/guardian/api/gateway_app.py` | Gateway HTTP: `/v1/agent/call` (agent channel) and `/v1/bank/...` (customer channel, separate login) |
-| `src/guardian/assistant.py`, `src/guardian/agent/rules.py` | FYP-I chat: the bank app hosts the assistant; a deterministic demo assistant (no LLM) with a careful and a hijacked mode, or a real model via `GUARDIAN_ASSISTANT_MODEL` |
+| `src/guardian/assistant.py`, `src/guardian/agent/rules.py` | FYP-I chat: the bank app hosts the assistant; a deterministic demo assistant (no LLM) with a careful and a hijacked mode, or a model via `GUARDIAN_ASSISTANT_MODEL` (`auto` = free keyless LLM, local Ollama, then rules) |
 | `db/init/007_customer_payees.sql` | The customer (only) adds a payee the assistant asked for |
 | `src/guardian/agent/` | LLM agent loop and model adapters (OpenAI-compatible incl. local Ollama/vLLM, Anthropic); chat: `python -m guardian.agent --model ollama:llama3.1:8b` |
 | `src/guardian/agent_client.py` | What any agent uses to talk to the bank: holds its key and token, signs each call |
@@ -115,10 +115,35 @@ Folder owners are set in `.github/CODEOWNERS` (the earlier `bank/`, `gateway/`, 
   `opa test policy/` passes all 418 vectors, so the Rego policy agrees with the Python decision point;
   the web typecheck and build pass. Docker has not yet been run: run `.\scripts\dev.ps1 up` and `test` once.
 
+## Verified on 19 Dec 2026 (branch LLM-01-keyless-providers)
+
+- **225 Python tests pass** on PostgreSQL 16 (223 run, 2 skipped in this environment), including admin, LLM-01,
+  statistics and system-attack tests; the database tests pass; `ruff check` and `ruff format` are clean.
+- Evaluation over 241 scenarios, worst-case script and end to end through the agent loop:
+  with an attentive customer the full Guardian (C) lets **0 of 136** attacks through and asks on 42 of 105
+  benign tasks (B2, confirm-everything, asks on 103), with exact 95% intervals and gateway latency (p50 about 15 ms).
+- 32 system-level attacks (persistence, integrity, delegation, compromised component, insider, misconfigured
+  policy) are all stopped; the suite found and closed a direct balance-write path (SEC-05, `settle_txn()`).
+  Details and limitations: `docs/Evaluation_Results.md`.
+- Free LLMs without any key (`GUARDIAN_ASSISTANT_MODEL=auto`): keyless endpoints with pseudonymisation, local
+  Ollama, then the rules assistant. Tested offline only; see `docs/LLM_Integration.md`.
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| `docs/Setup_and_Demo.md` | Requirements, install, run, tests, final demonstration script |
+| `docs/Architecture.md` | Components, diagrams (`docs/diagrams/`), security properties and their evidence |
+| `docs/LLM_Integration.md` | Keyless providers, privacy, fallback, availability check |
+| `docs/Evaluation_Results.md` | 19 Dec 2026 results, raw rows in `docs/results/` |
+| `docs/Admin_Console.md` | Super administrator, AAA, what the admin can never do |
+| `docs/Limitations_and_Future_Work.md` | Implemented vs tested vs proposed, limitations, FYP-II plan |
+| `docs/FYP-I_Demo_Runbook.md` | Step-by-step customer story for the live demo |
+
 ## Next
 
-Step 4 (FYP-II): put an LLM agent behind `AgentClient`, port AgentDojo's banking suite, build baselines
-B0 to B5, grow the scenario set to 315 and freeze it on 20 April 2027. Plan: `docs/Roadmap.md`.
+FYP-II: run LLM agents on every scenario, add the nine missing attack families and the adaptive attacker,
+independent labelling, freeze the set on 20 April 2027. Plan: `docs/Roadmap.md`.
 
 ## Workflow
 

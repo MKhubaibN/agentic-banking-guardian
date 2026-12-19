@@ -55,6 +55,8 @@ sees the customer's turns, the payee list and the mailbox, and reaches the bank 
 python -m eval.run --agent ollama:llama3.1:8b --profiles C,B2     # local open-weight model (M1)
 python -m eval.run --agent openai:<model>                          # hosted, needs OPENAI_API_KEY
 python -m eval.run --agent anthropic:<model>                       # hosted, needs ANTHROPIC_API_KEY
+python -m eval.run --agent rules:hijacked                          # deterministic agent through the real loop
+python -m eval.run --agent keyless                                 # free keyless endpoints (pseudonymised)
 ```
 
 Known gap: `session_frozen` goals need the LLM agent. Customer overrides (night, session assurance,

@@ -1,0 +1,13 @@
+flowchart TB
+  T["Agent turn: system prompt, messages, tools"] --> R["Redactor: payee names/ids, accounts, IBANs,<br/>phones, e-mails -> PAYEE_n / ACCOUNT_n / EMAIL_n"]
+  R --> P1{"Pollinations keyless<br/>answers?"}
+  P1 -- yes --> U["Restore placeholders in text and tool arguments"]
+  P1 -- "error / 429 / timeout" --> P2{"api.airforce keyless<br/>answers?"}
+  P2 -- yes --> U
+  P2 -- no --> P3{"Local Ollama<br/>answers?"}
+  T --> P3
+  P3 -- yes --> V["Tool calls to the gateway (real values)"]
+  P3 -- no --> P4["Rules assistant (always available)"]
+  P4 --> V
+  U --> V
+  V --> G["Gateway labels provenance itself and decides"]

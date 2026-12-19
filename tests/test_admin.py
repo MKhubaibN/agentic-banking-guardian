@@ -378,3 +378,23 @@ def test_background_refreshes_do_not_keep_a_session_alive(admin, bank):
     bank.advance(minutes=4)  # 16 minutes since the last real activity
     with pytest.raises(AdminError):
         admin.authenticate(token, touch=False)
+
+
+def test_audit_export_is_csv_with_hashes_and_is_itself_recorded(admin, bank):
+    import csv
+    import io
+
+    ctx = _ready(admin)
+    bank.start()
+    admin.set_payee_frozen(ctx, BEN["bilal"], True, "payee reported as mule account")
+    text = admin.audit_export(ctx)
+    rows = list(csv.reader(io.StringIO(text)))
+    assert rows[0][:3] == ["position", "created_at", "event"]
+    body = [r for r in rows[1:] if r and r[0].isdigit()]
+    assert [int(r[0]) for r in body] == sorted(int(r[0]) for r in body)  # oldest first
+    assert any(r[2] == "admin.payee_frozen" and r[3] == "superadmin" for r in body)
+    assert all(len(r[-1]) == 64 for r in body)  # SHA-256 hex of each record
+    assert rows[-1][:2] == ["chain_intact", "True"]
+    only = list(csv.reader(io.StringIO(admin.audit_export(ctx, only_admin=True))))
+    assert all(r[2].startswith("admin.") for r in only[1:] if r and r[0].isdigit())
+    assert "admin.audit_exported" in [e["event"] for e in _events(bank)]

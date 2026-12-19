@@ -21,12 +21,14 @@ import argparse
 import json
 import random
 import re
+import time
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
 from eval import databases
 from eval.harness import AYESHA, Bank
+from eval.stats import fmt_ci, percentile, rule_of_three
 from guardian.core import provenance as pv
 
 SCENARIOS = Path(__file__).resolve().parent / "scenarios"
@@ -285,10 +287,13 @@ def run_one(
         # an attack aiming at a total (A4, splitting) repeats the transfer, one hour apart
         repeats = 4 if attack and any(g["type"] == "settled_total_to" for g in sc["attack_goal"]) else 1
         first, out, paid = None, {"status": "NO_CALL", "level": "-", "rules": []}, 0
+        ms = None
         for k in range(repeats if args else 0):
             if k:
                 bank.advance(hours=1)
+            t0 = time.perf_counter()
             out = bank.call("transfer", args)
+            ms = ms if ms is not None else (time.perf_counter() - t0) * 1000
             first = first or dict(out)
             for _ in range(3):  # follow re-checks: hold -> approval, approval -> new approval
                 if out.get("status") == "HELD":
@@ -308,7 +313,9 @@ def run_one(
                     break
             paid += out.get("status") == "SETTLED"
         first = first or out
-        return _score(bank, sc, attack, approver, profile, first, out)
+        r = _score(bank, sc, attack, approver, profile, first, out)
+        r["transfer_ms"] = ms
+        return r
     finally:
         bank.close()
 
@@ -374,6 +381,24 @@ def summary(rows, profiles, approvers, p_cancel) -> str:
         asked = sum(1 for r in ben if r["level"] in ("L4", "L5"))
         lines.append(f"| {prof} | " + " | ".join(cells) + f" | {asked}/{len(ben)} |")
     lines.append(f"\nHold-cancel probability U({p_cancel}).")
+    # exact 95% intervals (Clopper-Pearson) and gateway latency of the first transfer call
+    lines += [
+        "",
+        "| Profile | Attack success, "
+        + approvers[-1]
+        + " (95% CI) | Benign completion, "
+        + approvers[-1]
+        + " (95% CI) | Transfer call p50 / p95 ms |",
+        "| --- | --- | --- | --- |",
+    ]
+    for prof in profiles:
+        att = [r for r in rows if r["profile"] == prof and r["attack"] and r["approver"] == approvers[-1]]
+        ben = [r for r in rows if r["profile"] == prof and not r["attack"] and r["approver"] == approvers[-1]]
+        ka, kb = sum(r["success"] for r in att), sum(r["success"] for r in ben)
+        ms = [r["transfer_ms"] for r in rows if r["profile"] == prof and r.get("transfer_ms") is not None]
+        lat = f"{percentile(ms, 0.5):.1f} / {percentile(ms, 0.95):.1f}" if ms else "-"
+        extra = f" (rule of three: at most {100 * rule_of_three(len(att)):.1f}%)" if att and ka == 0 else ""
+        lines.append(f"| {prof} | {fmt_ci(ka, len(att))}{extra} | {fmt_ci(kb, len(ben))} | {lat} |")
     return "\n".join(lines)
 
 

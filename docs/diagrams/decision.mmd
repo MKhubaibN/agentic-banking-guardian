@@ -1,0 +1,13 @@
+flowchart LR
+  IN["Proposed tool call"] --> G{"Gates G1-G6<br/>token, tool, schema,<br/>budget, frozen, eval error"}
+  G -- fail --> L6["L6 refuse"]
+  G -- pass --> P["L_policy<br/>caps, payee age,<br/>verification (P1-P7, T1-T9)"]
+  G -- pass --> V["L_prov<br/>V1 payee not user-sourced -> L5<br/>V2 amount not user-sourced -> L4"]
+  G -- pass --> R["L_risk<br/>r = weighted score<br/>R1 0.30 / R2 0.50 / R3 0.70"]
+  G -- pass --> CU["L_cum<br/>C1-C4 daily cap, repeats,<br/>new payees, open holds"]
+  P --> M["max()"]
+  V --> M
+  R --> M
+  CU --> M
+  K["Admin switch K1/K2"] --> M
+  M --> OUT["L3 run / L3.5 hold / L4 confirm /<br/>L5 strong approval / L6 refuse"]
