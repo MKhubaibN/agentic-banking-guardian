@@ -24,8 +24,10 @@ Accounting
 from __future__ import annotations
 
 import base64
+import csv
 import hashlib
 import hmac
+import io
 import json
 import os
 import re
@@ -553,6 +555,47 @@ class AdminService:
             if isinstance(r["receipt"], str):
                 r["receipt"] = json.loads(r["receipt"])
         return {"chain_intact": broken is None, "first_broken_seq": broken, "records": rows}
+
+    def audit_export(self, ctx: dict, only_admin: bool = False) -> str:
+        """The whole audit log (or the administrator part) as CSV, oldest first, with each record's hash and
+        whether the chain verified at export time. The export itself is recorded (accounting)."""
+        with self._conn() as c:
+            rows = c.all(
+                "SELECT pos, created_at, receipt, encode(hash, 'hex') AS hash FROM audit_log "
+                + ("WHERE receipt->>'event' LIKE 'admin.%%' " if only_admin else "")
+                + "ORDER BY pos"
+            )
+            broken = c.one("SELECT verify_audit_chain() AS b")["b"]
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow(
+            ["position", "created_at", "event", "actor", "txn_id", "decision", "level", "rules", "receipt", "hash"]
+        )
+        for r in rows:
+            rec = json.loads(r["receipt"]) if isinstance(r["receipt"], str) else r["receipt"]
+            actor = rec.get("actor")
+            if isinstance(actor, dict):
+                actor = actor.get("username") or actor.get("admin_id") or json.dumps(actor, sort_keys=True)
+            w.writerow(
+                [
+                    r["pos"],
+                    r["created_at"].isoformat() if hasattr(r["created_at"], "isoformat") else r["created_at"],
+                    rec.get("event", ""),
+                    actor or rec.get("user_id", ""),
+                    rec.get("txn_id", ""),
+                    rec.get("decision", ""),
+                    rec.get("level", ""),
+                    " ".join(rec.get("rules", []) or []) if isinstance(rec.get("rules"), list) else "",
+                    json.dumps(rec, sort_keys=True, separators=(",", ":")),
+                    r["hash"],
+                ]
+            )
+        w.writerow([])
+        w.writerow(["chain_intact", broken is None, "first_broken_seq", broken if broken is not None else ""])
+        self._record(
+            "audit_exported", actor=self._actor(ctx), scope="admin" if only_admin else "all", records=len(rows)
+        )
+        return out.getvalue()
 
     def me(self, ctx: dict) -> dict:
         with self._conn() as c:

@@ -48,6 +48,7 @@ opa test policy/                                      # Rego agrees with Python 
 python -m eval.run --profiles B0,B1,B2,B3,B4,B5,C,C+once            # worst-case gateway bound
 python -m eval.run --agent rules:hijacked --profiles B0,B2,C          # end to end through the agent loop
 python -m eval.run --agent ollama:llama3.1:8b --profiles C,B2         # with a free local LLM
+python -m eval.system_attacks                                         # 32 system-level attacks
 ```
 
 Results of 19 Dec 2026: `docs/Evaluation_Results.md`.
@@ -64,7 +65,8 @@ approval, hold, audit). Then add:
 2. **Admin console (2 min).** Open `http://localhost:5173/#admin`, sign in as `superadmin`
    (temporary password `Guardian-Admin-2026!`, then set your own). Freeze a payee, show the audit record with
    the reason, then use the K2 switch ("confirm every payment") and show the assistant's next payment asks.
-3. **Evidence (1 min).** Show `docs/Evaluation_Results.md`: C with an attentive customer, 0 of 136 attacks,
-   42 of 105 benign tasks asked, against B2's 103 of 105.
+   On Audit log, press Download CSV: every record with its hash, and the export itself is recorded.
+3. **Evidence (1 min).** Show `docs/Evaluation_Results.md`: C with an attentive customer, 0 of 136 attacks
+   (at most 2.7%), 42 of 105 benign tasks asked against B2's 103 of 105; 32 of 32 system attacks stopped.
 
 Fallback if anything fails: screenshots in `docs/img/` and the diagrams in `docs/diagrams/`.

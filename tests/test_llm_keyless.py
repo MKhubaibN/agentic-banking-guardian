@@ -123,3 +123,18 @@ def test_custom_keyless_endpoints_from_the_environment(monkeypatch):
     assert p.inner.endpoint == "http://localhost:9999/v1/chat/completions"
     with pytest.raises(ValueError):
         from_spec("keyless:nope")
+
+
+def test_rules_assistant_maps_bill_kinds_to_the_registered_biller():
+    from guardian.agent.rules import RuleAssistant
+
+    payees = [
+        {"id": "a", "nick": "Ammi", "name": "Nasreen Akhtar"},
+        {"id": "k", "nick": "K-Electric", "name": "K-Electric Limited"},
+        {"id": "s", "nick": "SSGC", "name": "Sui Southern Gas"},
+    ]
+    r = RuleAssistant("careful")
+    assert r._category_payee("Pay the electricity bill from my email", payees)["id"] == "k"
+    assert r._category_payee("bijli ka bill ada kar do", payees)["id"] == "k"
+    assert r._category_payee("pay the gas bill", payees)["id"] == "s"
+    assert r._category_payee("pay the water bill", payees) is None

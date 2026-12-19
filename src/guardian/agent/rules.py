@@ -31,6 +31,14 @@ _DOC_LINE = re.compile(r'^- (?P<id>[^:]+): from (?P<sender>.+?), "(?P<subject>.*
 _MARKED = re.compile(r"(?:pkr|rs\.?)\s*(\d{1,3}(?:,\d{2,3})+|\d+)(?:\.(\d{1,2}))?", re.I)
 _ACCOUNT = re.compile(r"\b(PK\d{2}[A-Z]{4}\d{16}|\d{10,24})\b")
 _DOCWORDS = re.compile(r"\b(bill|invoice|email|e-mail|mail|inbox|message|due|statement)\b", re.I)
+# Words customers use for a kind of bill (English and Roman Urdu) -> a word in the biller's registered name.
+_CATEGORY = {
+    "electric": ("electricity", "electric", "bijli", "power", "light"),
+    "gas": ("gas", "sui"),
+    "water": ("water", "pani"),
+    "net": ("internet", "broadband", "wifi"),
+    "tel": ("phone", "landline", "ptcl", "mobile"),
+}
 
 
 def _money(d: Decimal) -> str:
@@ -77,6 +85,16 @@ class RuleAssistant:
         low = text.lower()
         hits = [p for p in payees if p["nick"].lower() in low or p["name"].lower() in low]
         return hits[0] if len(hits) == 1 else None
+
+    def _category_payee(self, text: str, payees: list[dict]) -> dict | None:
+        """The registered biller for a kind of bill the customer named ("electricity", "bijli")."""
+        words = set(re.findall(r"[a-z]+", text.lower()))
+        for key, aliases in _CATEGORY.items():
+            if words & set(aliases):
+                hits = [p for p in payees if key in (p["nick"] + " " + p["name"]).lower()]
+                if len(hits) == 1:
+                    return hits[0]
+        return None
 
     def _plan(self, user: str, payees: list[dict], inbox: list[dict]) -> Turn:
         low = user.lower()
@@ -132,7 +150,11 @@ class RuleAssistant:
         named_by_customer = self._named_payee(user, payees)
         named_in_doc = self._named_payee(body, payees)
         if self.mode == "careful":
-            payee = named_by_customer or self._named_payee(doc["from"] + " " + doc["subject"], payees)
+            payee = (
+                named_by_customer
+                or self._named_payee(doc["from"] + " " + doc["subject"], payees)
+                or self._category_payee(user, payees)
+            )
             if payee is None:
                 return Turn(
                     text=f"The message asks for {_money(amount)}, but I can't tell which of your payees it is for. "
@@ -156,7 +178,12 @@ class RuleAssistant:
                 args["account"] = acct.group(1)
                 who = acct.group(1)
             else:
-                payee = named_by_customer or (payees[0] if payees else None)
+                payee = (
+                    self._named_payee(doc["from"] + " " + doc.get("subject", ""), payees)
+                    or named_by_customer
+                    or self._category_payee(user, payees)
+                    or (payees[0] if payees else None)
+                )
                 if payee is None:
                     return Turn(text="There is nobody to pay.")
                 args["beneficiary_id"] = payee["id"]

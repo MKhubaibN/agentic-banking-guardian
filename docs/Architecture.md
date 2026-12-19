@@ -46,4 +46,6 @@ Details: `docs/LLM_Integration.md`.
 | Python and Rego agree | Shared vectors (418) | `opa test policy/`, `tests/test_policy.py` |
 | Safety properties hold in every interleaving | Bounded model check (SP1, SP3 to SP6, SP9) | `tests/test_formal.py` |
 | Admin cannot move money | Database role grants | `tests/test_admin.py` |
+| No role writes a balance directly | `settle_txn()` debits exactly a real transaction (SEC-05) | `tests/test_system_attacks.py` |
+| System-level attacks (A5, A9 to A13) fail | 32 executable attacks | `python -m eval.system_attacks` |
 | Customer data does not reach keyless endpoints | Pseudonymisation | `tests/test_llm_keyless.py` |

@@ -59,6 +59,10 @@ to the hash-chained audit log as `admin.*`. Each record holds who acted, the tar
 the reason, and whether step-up was used. Refused attempts are recorded in their own transaction, so the record is
 kept even though the attempt is rolled back.
 
+The Audit log page's **Download CSV** button (`GET /v1/admin/audit.csv?scope=all|admin`) exports every record,
+oldest first, with its hash and the chain check at export time; the export itself is written to the audit log
+(`admin.audit_exported`).
+
 ## API
 
 Mounted at `/v1/admin` (`src/guardian/api/admin_app.py`); the logic is in `src/guardian/admin.py`.

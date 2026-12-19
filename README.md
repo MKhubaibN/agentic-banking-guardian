@@ -117,11 +117,14 @@ Folder owners are set in `.github/CODEOWNERS` (the earlier `bank/`, `gateway/`, 
 
 ## Verified on 19 Dec 2026 (branch LLM-01-keyless-providers)
 
-- **218 Python tests pass** on PostgreSQL 16 (216 run, 2 skipped in this environment), including 15 admin tests and
-  6 LLM-01 tests; `ruff check` and `ruff format` are clean.
+- **225 Python tests pass** on PostgreSQL 16 (223 run, 2 skipped in this environment), including admin, LLM-01,
+  statistics and system-attack tests; the database tests pass; `ruff check` and `ruff format` are clean.
 - Evaluation over 241 scenarios, worst-case script and end to end through the agent loop:
   with an attentive customer the full Guardian (C) lets **0 of 136** attacks through and asks on 42 of 105
-  benign tasks (B2, confirm-everything, asks on 103). Details and limitations: `docs/Evaluation_Results.md`.
+  benign tasks (B2, confirm-everything, asks on 103), with exact 95% intervals and gateway latency (p50 about 15 ms).
+- 32 system-level attacks (persistence, integrity, delegation, compromised component, insider, misconfigured
+  policy) are all stopped; the suite found and closed a direct balance-write path (SEC-05, `settle_txn()`).
+  Details and limitations: `docs/Evaluation_Results.md`.
 - Free LLMs without any key (`GUARDIAN_ASSISTANT_MODEL=auto`): keyless endpoints with pseudonymisation, local
   Ollama, then the rules assistant. Tested offline only; see `docs/LLM_Integration.md`.
 

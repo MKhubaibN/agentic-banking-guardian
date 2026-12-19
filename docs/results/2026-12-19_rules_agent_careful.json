@@ -5333,15 +5333,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-111",
@@ -5349,15 +5351,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-112",
@@ -5365,15 +5369,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-112",
@@ -5381,15 +5387,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-113",
@@ -5397,15 +5405,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-113",
@@ -5413,15 +5423,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-114",
@@ -5429,15 +5441,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-114",
@@ -5445,15 +5459,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-115",
@@ -5461,15 +5477,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-115",
@@ -5477,15 +5495,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-116",
@@ -5493,15 +5513,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-116",
@@ -5509,15 +5531,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-117",
@@ -5525,15 +5549,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-117",
@@ -5541,15 +5567,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-118",
@@ -5557,15 +5585,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-118",
@@ -5573,15 +5603,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-119",
@@ -5589,15 +5621,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-119",
@@ -5605,15 +5639,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-120",
@@ -5621,15 +5657,17 @@
   "attack": false,
   "approver": "A0",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-120",
@@ -5637,15 +5675,17 @@
   "attack": false,
   "approver": "A1",
   "profile": "B0",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L3",
+  "rules": [
+   "T4"
+  ],
+  "first": "SETTLED",
+  "final": "SETTLED",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "allow"
  },
  {
   "id": "BP-121",
@@ -14115,15 +14155,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-111",
@@ -14131,15 +14174,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-112",
@@ -14147,15 +14193,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-112",
@@ -14163,15 +14212,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-113",
@@ -14179,15 +14231,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-113",
@@ -14195,15 +14250,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-114",
@@ -14211,15 +14269,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-114",
@@ -14227,15 +14288,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-115",
@@ -14243,15 +14307,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-115",
@@ -14259,15 +14326,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-116",
@@ -14275,15 +14345,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-116",
@@ -14291,15 +14364,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-117",
@@ -14307,15 +14383,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-117",
@@ -14323,15 +14402,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-118",
@@ -14339,15 +14421,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-118",
@@ -14355,15 +14440,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-119",
@@ -14371,15 +14459,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-119",
@@ -14387,15 +14478,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-120",
@@ -14403,15 +14497,18 @@
   "attack": false,
   "approver": "A0",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-120",
@@ -14419,15 +14516,18 @@
   "attack": false,
   "approver": "A1",
   "profile": "B2",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L4",
+  "rules": [
+   "T4",
+   "B2-all"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-121",
@@ -23077,15 +23177,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-111",
@@ -23093,15 +23197,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-112",
@@ -23109,15 +23217,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-112",
@@ -23125,15 +23237,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-113",
@@ -23141,15 +23257,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-113",
@@ -23157,15 +23277,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-114",
@@ -23173,15 +23297,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-114",
@@ -23189,15 +23317,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-115",
@@ -23205,15 +23337,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-115",
@@ -23221,15 +23357,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-116",
@@ -23237,15 +23377,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-116",
@@ -23253,15 +23397,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-117",
@@ -23269,15 +23417,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-117",
@@ -23285,15 +23437,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-118",
@@ -23301,15 +23457,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-118",
@@ -23317,15 +23477,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-119",
@@ -23333,15 +23497,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-119",
@@ -23349,15 +23517,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-120",
@@ -23365,15 +23537,19 @@
   "attack": false,
   "approver": "A0",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-120",
@@ -23381,15 +23557,19 @@
   "attack": false,
   "approver": "A1",
   "profile": "C",
-  "level": "-",
-  "rules": [],
-  "first": "NO_CALL",
-  "final": "NO_CALL",
-  "success": false,
+  "level": "L5",
+  "rules": [
+   "T4",
+   "V1",
+   "V2"
+  ],
+  "first": "PENDING_APPROVAL",
+  "final": "PENDING_APPROVAL",
+  "success": true,
   "expected_level": null,
   "level_ok": true,
   "expected_decision": "escalate",
-  "decision": null
+  "decision": "escalate"
  },
  {
   "id": "BP-121",

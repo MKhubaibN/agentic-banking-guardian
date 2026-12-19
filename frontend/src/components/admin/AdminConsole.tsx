@@ -632,6 +632,15 @@ function AuditPageView() {
     <section className="glass panel-cc">
       <div className="panel-head">
         <h2>Audit log</h2>
+        <button className="btn btn-quiet btn-small" onClick={async () => {
+          try {
+            const blob = await admin.auditCsv(scope);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = `guardian-audit-${scope}-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click(); URL.revokeObjectURL(url);
+          } catch (e) { alert((e as Error).message); }
+        }}>Download CSV</button>
         <div className="tabs" role="tablist">
           <button role="tab" aria-selected={scope === "admin"} className={`tab${scope === "admin" ? " is-on" : ""}`} onClick={() => setScope("admin")}>Administrator</button>
           <button role="tab" aria-selected={scope === "all"} className={`tab${scope === "all" ? " is-on" : ""}`} onClick={() => setScope("all")}>Everything</button>

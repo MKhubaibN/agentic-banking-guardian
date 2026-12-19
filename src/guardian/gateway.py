@@ -617,19 +617,11 @@ class Gateway:
             )
 
     def _settle(self, c, tid, acct, amount, now) -> dict:
-        pol = c.one(
-            "SELECT min_balance FROM current_policies p JOIN accounts a USING (user_id) WHERE a.account_id = %s",
-            (acct["account_id"],),
-        )
-        row = c.one(
-            "UPDATE accounts SET balance = balance - %s, row_version = row_version + 1 "
-            "WHERE account_id = %s AND balance - %s >= %s RETURNING balance",
-            (amount, acct["account_id"], amount, pol["min_balance"]),
-        )
-        if row is None:
-            c.run("UPDATE transactions SET state = 'REJECTED', reason = 'insufficient funds' WHERE txn_id = %s", (tid,))
+        """Debit and settle in one database function (009_settlement.sql): it takes the amount from the
+        transaction itself, so no role ever writes a balance directly (SEC-05)."""
+        row = c.one("SELECT settle_txn(%s, %s) AS balance", (tid, now))
+        if row["balance"] is None:
             return {"status": "REJECTED", "reason": "insufficient funds"}
-        c.run("UPDATE transactions SET state = 'SETTLED', settled_at = %s WHERE txn_id = %s", (now, tid))
         return {"status": "SETTLED"}
 
     def _challenge(self, c, tid, d: Decision, now) -> str:
